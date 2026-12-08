@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DOCUMENT_CATEGORY_OPTIONS, formatDocumentCategory } from "@/lib/vault/document-categories";
+import RecordPreviewButton from "@/components/records/record-preview-button";
 
 export default function VaultDocumentActions({
   horseId,
@@ -88,6 +89,7 @@ export default function VaultDocumentActions({
   if (!editing) {
     return (
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <RecordPreviewButton endpoint={`/api/horses/${horseId}/documents/${document.id}/preview`} />
         <span className="rounded-full bg-[color:var(--background-elevated)] px-3 py-1 text-xs font-medium text-[color:var(--foreground-soft)]">
           Category: {formatDocumentCategory(document.category)}
         </span>

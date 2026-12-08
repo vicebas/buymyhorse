@@ -35,7 +35,7 @@ type SharedAccessGrantRecord = {
   }>;
 };
 
-export type SellerHorseVaultSharedAccessItem = {
+export type SellerRecordsSharedAccessItem = {
   grantId: string;
   buyer: {
     id: string;
@@ -100,9 +100,9 @@ function getBuyerLabel(buyer: SharedAccessGrantRecord["buyer"]) {
   return buyer.name || buyer.email || "Unnamed buyer";
 }
 
-export function mapSellerHorseVaultSharedAccess(
+export function mapSellerRecordsSharedAccess(
   grants: SharedAccessGrantRecord[]
-): SellerHorseVaultSharedAccessItem[] {
+): SellerRecordsSharedAccessItem[] {
   return grants.map((grant) => {
     const origin = resolveOrigin(grant);
     const documents = grant.grantedFiles

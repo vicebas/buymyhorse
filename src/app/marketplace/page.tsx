@@ -20,6 +20,7 @@ export default async function MarketplacePage({
     saleType?: string;
     sex?: string;
     location?: string;
+    q?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -31,6 +32,7 @@ export default async function MarketplacePage({
   const saleType = params.saleType?.trim() || "";
   const sex = params.sex?.trim() || "";
   const location = params.location?.trim() || "";
+  const q = params.q?.trim() || "";
 
   const sellerProfile = session?.user?.id
     ? await prisma.sellerProfile.findUnique({
@@ -83,6 +85,14 @@ export default async function MarketplacePage({
             },
           }
         : {}),
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" } },
+              { sellerProfile: { displayName: { contains: q, mode: "insensitive" } } },
+            ],
+          }
+        : {}),
     },
     select: featuredHorseSelect,
     orderBy: [{ updatedAt: "desc" }],
@@ -117,6 +127,7 @@ export default async function MarketplacePage({
         </div>
 
         <MarketplaceFilters
+          defaultQuery={q}
           defaultBreed={breed}
           defaultDiscipline={discipline}
           defaultPricingVisibility={pricingVisibility}
@@ -125,6 +136,17 @@ export default async function MarketplacePage({
           defaultLocation={location}
           options={listingOptions}
         />
+
+        {session?.user?.id ? (
+          <div className="mt-5 flex justify-end">
+            <a
+              href="/buyer/saved"
+              className="inline-flex items-center rounded-lg border border-[color:var(--border)] bg-[color:var(--background-elevated)] px-4 py-2 text-sm font-semibold text-[color:var(--foreground-strong)] shadow-[var(--shadow-card)] transition hover:border-[color:var(--accent)]"
+            >
+              Saved Horses
+            </a>
+          </div>
+        ) : null}
 
         <div className="mt-8 flex items-center justify-between">
           <p className="text-sm text-[color:var(--foreground-soft)]">

@@ -1,15 +1,17 @@
 "use client";
 
-import type { FormEvent, ReactNode } from "react";
+import type { Dispatch, FormEvent, ReactNode, SetStateAction } from "react";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Megaphone, NotebookPen } from "lucide-react";
 
 import AICopyGenerator from "@/components/ai/ai-copy-generator";
 import HorseMultiSelect from "@/components/horses/horse-multi-select";
-import HorsePhotoManager, {
-  type HorsePhotoPlan,
-} from "@/components/horses/horse-photo-manager";
+import HorseListingMediaManager, {
+  createInitialListingMedia,
+  type ExistingListingMedia,
+  type ListingMediaItem,
+} from "@/components/horses/horse-listing-media-manager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +37,8 @@ type HorseFormValues = {
   location: string;
   isPublished: boolean;
   image?: string | null;
+  primaryImageFileSizeBytes?: number | null;
+  usefNumber: string;
   keyDetails: string;
   breedOptionId: string;
   sexOptionId: string;
@@ -47,7 +51,6 @@ type HorseFormValues = {
   bestSuitedForIds: string[];
   currentlyCompetingInIds: string[];
   experiencedThroughIds: string[];
-  horseTypeIds: string[];
   feiPassport: boolean;
   equiVaultAvailable: boolean;
   sire: string;
@@ -56,18 +59,11 @@ type HorseFormValues = {
   showHighlights: string;
 };
 
-type ExistingGalleryImage = {
-  id: string;
-  processedPath: string | null;
-  fileName: string;
-};
-
 interface HorseFormProps {
   mode: "create" | "edit";
   options: {
     disciplines: DisciplineOption[];
     idealRiders: SelectOption[];
-    horseTypes: SelectOption[];
     pricingVisibility: SelectOption[];
     saleTypes: SelectOption[];
     breeds: SelectOption[];
@@ -80,7 +76,7 @@ interface HorseFormProps {
   };
   initialValues?: Partial<HorseFormValues>;
   horseId?: string;
-  existingGalleryImages?: ExistingGalleryImage[];
+  existingMedia?: ExistingListingMedia[];
 }
 
 const defaultValues: HorseFormValues = {
@@ -91,6 +87,8 @@ const defaultValues: HorseFormValues = {
   location: "",
   isPublished: true,
   image: null,
+  primaryImageFileSizeBytes: null,
+  usefNumber: "",
   keyDetails: "",
   breedOptionId: "",
   sexOptionId: "",
@@ -103,7 +101,6 @@ const defaultValues: HorseFormValues = {
   bestSuitedForIds: [],
   currentlyCompetingInIds: [],
   experiencedThroughIds: [],
-  horseTypeIds: [],
   feiPassport: false,
   equiVaultAvailable: false,
   sire: "",
@@ -151,12 +148,13 @@ export default function HorseForm({
   options,
   initialValues,
   horseId,
-  existingGalleryImages = [],
+  existingMedia = [],
 }: HorseFormProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [activeHorseId, setActiveHorseId] = useState(horseId || "");
 
   const values: HorseFormValues = {
     ...defaultValues,
@@ -170,8 +168,9 @@ export default function HorseForm({
   const [currentlyCompetingInIds, setCurrentlyCompetingInIds] = useState(values.currentlyCompetingInIds);
   const [experiencedThroughIds, setExperiencedThroughIds] = useState(values.experiencedThroughIds);
   const [saleTypeIds, setSaleTypeIds] = useState(values.saleTypeIds);
-  const [horseTypeIds, setHorseTypeIds] = useState(values.horseTypeIds);
-  const [photoPlan, setPhotoPlan] = useState<HorsePhotoPlan>({ items: [] });
+  const [mediaItems, setMediaItems] = useState<ListingMediaItem[]>(() =>
+    createInitialListingMedia(values.image, values.primaryImageFileSizeBytes, existingMedia)
+  );
 
   const visibleDivisionOptions = useMemo(() => {
     const activeDisciplineIds = new Set([primaryDisciplineId, ...secondaryDisciplineIds].filter(Boolean));
@@ -221,70 +220,53 @@ export default function HorseForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    const form = new FormData(e.currentTarget);
-    const serializablePhotoPlan = photoPlan.items.map((item) => {
-      if (item.source === "new") {
-        form.append("newPhotoFiles", item.file);
-        return {
-          id: item.id,
-          source: item.source,
-          isPrimary: item.isPrimary,
-        };
-      }
-
-      if (item.source === "existing-gallery") {
-        return {
-          id: item.id,
-          source: item.source,
-          existingMediaId: item.existingMediaId,
-          isPrimary: item.isPrimary,
-        };
-      }
-
-      return {
-        id: item.id,
-        source: item.source,
-        isPrimary: item.isPrimary,
-      };
-    });
-
-    form.set("photoPlan", JSON.stringify(serializablePhotoPlan));
-
     setSubmitError("");
     setLoading(true);
+    try {
+      let targetHorseId = activeHorseId;
+      if (!targetHorseId) {
+        const draftResponse = await fetch("/api/horses/create", { method: "POST", body: new FormData(e.currentTarget) });
+        const draft = await draftResponse.json().catch(() => null);
+        if (!draftResponse.ok || !draft?.horseId) throw new Error(draft?.error || "Could not create the draft.");
+        targetHorseId = draft.horseId;
+        setActiveHorseId(targetHorseId);
+        window.history.replaceState(window.history.state, "", `/mybarn/horses/${targetHorseId}/edit#media`);
+      }
 
-    const url = mode === "create" ? "/api/horses/create" : `/api/horses/${horseId}/update`;
-    const res = await fetch(url, {
-      method: "POST",
-      body: form,
-    });
+      const pending = mediaItems.filter((item) => item.source === "new" && item.file && (item.status === "queued" || item.status === "failed"));
+      const uploaded = new Map<string, ListingMediaItem>();
+      await runWithConcurrency(pending.filter((item) => item.type === "IMAGE"), 2, async (item) => { uploaded.set(item.id, await uploadMedia(targetHorseId, item, setMediaItems)); });
+      for (const item of pending.filter((entry) => entry.type === "VIDEO")) uploaded.set(item.id, await uploadMedia(targetHorseId, item, setMediaItems));
 
-    const data = await res.json().catch(() => null);
-    setLoading(false);
+      const finalItems = mediaItems.map((item) => uploaded.get(item.id) || item);
+      setMediaItems(finalItems);
+      if (finalItems.some((item) => item.status === "failed" || item.source === "new")) {
+        setSubmitError("Some media could not be uploaded. The draft and successful uploads are safe; retry the failed items.");
+        return;
+      }
 
-    if (!res.ok) {
-      setSubmitError(data?.error || "Could not save this horse right now.");
-      return;
+      const finalForm = new FormData(e.currentTarget);
+      finalForm.set("mediaPlan", JSON.stringify(finalItems.map((item) => ({ id: item.id, source: item.source, mediaId: item.mediaId, isPrimary: item.isPrimary }))));
+      const response = await fetch(`/api/horses/${targetHorseId}/update`, { method: "POST", body: finalForm });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Could not save this horse right now.");
+      router.push("/mybarn");
+      router.refresh();
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Could not save this horse right now.");
+    } finally {
+      setLoading(false);
     }
-
-    router.push("/mybarn");
-    router.refresh();
   }
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-8">
       <FormSection
         icon={<Megaphone className="h-5 w-5" />}
-        title="Horse Photos"
-        description="Build the photo order here, choose the primary image buyers will see first, and save the whole listing in one pass."
+        title="Listing Media"
+        description="Add photos and videos, choose the primary photo, and arrange the public gallery in one place."
       >
-        <HorsePhotoManager
-          initialPrimaryImage={values.image}
-          initialGalleryImages={existingGalleryImages}
-          horseName={values.name}
-          onChange={setPhotoPlan}
-        />
+        <HorseListingMediaManager items={mediaItems} setItems={setMediaItems} disabled={loading} />
       </FormSection>
 
       <FormSection
@@ -328,6 +310,10 @@ export default function HorseForm({
           <div className="md:col-span-2">
             <Label htmlFor="location">Location</Label>
             <Input id="location" name="location" placeholder="e.g. Wellington, FL" defaultValue={values.location} />
+          </div>
+          <div className="md:col-span-2">
+            <Label htmlFor="usefNumber">USEF Number</Label>
+            <Input id="usefNumber" name="usefNumber" maxLength={32} placeholder="Optional USEF number" defaultValue={values.usefNumber} />
           </div>
         </div>
       </FormSection>
@@ -391,11 +377,7 @@ export default function HorseForm({
                 setCurrentlyCompetingInIds,
                 setExperiencedThroughIds,
               })}
-              helperText={
-                context.required
-                  ? "At least one selection is required before publishing."
-                  : "Optional. Use these to show current record or highest experience level."
-              }
+              helperText="Optional. Use these to show current record or highest experience level."
               placeholder={`Select ${context.label.toLowerCase()}`}
             />
           ))}
@@ -403,20 +385,19 @@ export default function HorseForm({
       </FormSection>
 
       <FormSection
-        title="Horse Type"
-        description="Use Horse Type / Intended Use to describe where this horse fits in the market."
+        title="Description"
+        description="Use this space for temperament, training, competition history, suitability, and the details buyers need before they reach out."
       >
-        <HorseMultiSelect
-          label="Horse Type / Intended Use"
-          name="horseTypeIds"
-          options={options.horseTypes}
-          selected={horseTypeIds}
-          onChange={setHorseTypeIds}
-          placeholder="Select horse type and intended use"
-        />
+        <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Label htmlFor="description">Horse Description</Label>
+            <AICopyGenerator entityType="horse" targetField="description" scope={mode === "create" ? "horse-create" : "horse-edit"} mode={mode} horseId={activeHorseId || horseId} title="Generate horse description" description="Review the English draft, then Replace or Add it to the horse description field." getContext={getDescriptionContext} onReplace={(nextValue) => setDescription(nextValue.trim())} onAppend={(nextValue) => setDescription((current) => current.trim() ? `${current.trim()}\n\n${nextValue.trim()}` : nextValue.trim())} />
+          </div>
+          <Textarea id="description" name="description" required className="mt-2 min-h-40" placeholder="Describe your horse's temperament, training, achievements, and best fit." value={description} onChange={(event) => setDescription(event.target.value)} />
+        </div>
       </FormSection>
 
-      <FormSection title="Key Info" description="Add quick facts buyers can scan fast on the public profile. Use one line per highlight.">
+      <FormSection title="Key Info" description="Add optional quick facts buyers can scan fast on the public profile. Use one line per highlight.">
         <div className="space-y-5">
           <div>
             <Label htmlFor="keyDetails">Key details</Label>
@@ -447,46 +428,9 @@ export default function HorseForm({
             </label>
             <label className="flex items-center gap-3 rounded-2xl border border-[color:var(--border)] bg-[color:var(--background-elevated)] p-4 text-sm text-[color:var(--foreground)]">
               <input type="checkbox" name="equiVaultAvailable" defaultChecked={values.equiVaultAvailable} className="h-4 w-4 rounded border-[color:var(--border)]" />
-              HorseVault Available
+              Records Available
             </label>
           </div>
-        </div>
-      </FormSection>
-
-      <FormSection
-        title="Description"
-        description="Use this space for temperament, training, competition history, suitability, and the details buyers need before they reach out."
-      >
-        <div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Label htmlFor="description">Horse Description</Label>
-            <AICopyGenerator
-              entityType="horse"
-              targetField="description"
-              scope={mode === "create" ? "horse-create" : "horse-edit"}
-              mode={mode}
-              horseId={horseId}
-              title="Generate horse description"
-              description="Review the English draft, then Replace or Add it to the horse description field."
-              getContext={getDescriptionContext}
-              onReplace={(nextValue) => setDescription(nextValue.trim())}
-              onAppend={(nextValue) =>
-                setDescription((current) => {
-                  const currentValue = current.trim();
-                  const nextDraft = nextValue.trim();
-                  return currentValue ? `${currentValue}\n\n${nextDraft}` : nextDraft;
-                })
-              }
-            />
-          </div>
-          <Textarea
-            id="description"
-            name="description"
-            className="mt-2 min-h-40"
-            placeholder="Describe your horse's temperament, training, achievements, and what kind of rider or barn would be the best fit."
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
         </div>
       </FormSection>
 
@@ -598,4 +542,76 @@ function getDivisionSetter(
     default:
       return () => undefined;
   }
+}
+
+async function runWithConcurrency<T>(items: T[], concurrency: number, worker: (item: T) => Promise<void>) {
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const item = items[cursor++];
+      await worker(item);
+    }
+  }));
+}
+
+function uploadMedia(
+  horseId: string,
+  item: ListingMediaItem,
+  setItems: Dispatch<SetStateAction<ListingMediaItem[]>>,
+) {
+  return new Promise<ListingMediaItem>((resolve) => {
+    if (!item.file) return resolve({ ...item, status: "failed", error: "The local file is no longer available." });
+    const update = (changes: Partial<ListingMediaItem>) => setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, ...changes } : entry));
+    update({ status: "uploading", progress: 0, error: undefined });
+    const request = new XMLHttpRequest();
+    request.open("POST", `/api/horses/${horseId}/media`);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) update({ progress: Math.min(99, Math.round((event.loaded / event.total) * 100)) });
+    };
+    request.upload.onload = () => update({ status: "processing", progress: 100 });
+    request.onload = () => {
+      const data = parseJson(request.responseText);
+      if (request.status < 200 || request.status >= 300 || !data?.media?.id) {
+        const failed = { ...item, status: "failed" as const, progress: 0, error: data?.error || "Upload failed." };
+        update(failed);
+        resolve(failed);
+        return;
+      }
+      const media = data.media;
+      const ready: ListingMediaItem = {
+        ...item,
+        source: "media",
+        mediaId: media.id,
+        type: media.type,
+        fileName: media.fileName,
+        fileSizeBytes: media.fileSizeBytes,
+        previewUrl: resolveUploadedPath(media.processedPath || media.originalPath),
+        posterUrl: resolveUploadedPath(media.posterPath),
+        status: "staged",
+        progress: 100,
+        error: undefined,
+      };
+      update(ready);
+      resolve(ready);
+    };
+    request.onerror = () => {
+      const failed = { ...item, status: "failed" as const, progress: 0, error: "Network error while uploading." };
+      update(failed);
+      resolve(failed);
+    };
+    const form = new FormData();
+    form.set("media", item.file);
+    request.send(form);
+  });
+}
+
+function parseJson(value: string) {
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+function resolveUploadedPath(path: string | null | undefined) {
+  if (!path) return null;
+  if (path.startsWith("http") || path.startsWith("/")) return path;
+  const base = process.env.NEXT_PUBLIC_PUBLIC_ASSET_BASE_URL?.replace(/\/$/, "");
+  return base ? `${base}/${path.replace(/^\/+/, "")}` : null;
 }

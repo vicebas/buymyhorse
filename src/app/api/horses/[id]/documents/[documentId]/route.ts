@@ -5,6 +5,7 @@ import prisma from "@/lib/db/prisma";
 import { getHorseWriteBlockError, getSellerWriteBlockError } from "@/lib/admin/moderation";
 import { authOptions } from "@/lib/auth/options";
 import { isDocumentCategory } from "@/lib/vault/document-categories";
+import { canManageRecords } from "@/lib/auth/policies";
 
 interface RouteContext {
   params: Promise<{
@@ -43,10 +44,11 @@ async function loadSellerHorseDocument(userId: string, horseId: string, document
   const horse = await prisma.horse.findFirst({
     where: {
       id: horseId,
-      sellerProfileId: seller.id,
     },
     select: {
       id: true,
+      sellerProfileId: true,
+      recordCustodianSellerProfileId: true,
       adminDisabledAt: true,
       adminDisableReason: true,
       sellerProfile: {
@@ -71,6 +73,9 @@ async function loadSellerHorseDocument(userId: string, horseId: string, document
   });
 
   if (!horse) {
+    return { error: "Horse not found.", status: 404 } as const;
+  }
+  if (!canManageRecords({ actorSellerProfileId: seller.id, listingSellerProfileId: horse.sellerProfileId, recordCustodianSellerProfileId: horse.recordCustodianSellerProfileId })) {
     return { error: "Horse not found.", status: 404 } as const;
   }
 
@@ -109,7 +114,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     const nextCategory = body.category?.trim().toUpperCase() ?? result.document.category;
 
     if (!nextTitle) {
-      return NextResponse.json({ error: "Document title is required." }, { status: 400 });
+      return NextResponse.json({ error: "Record title is required." }, { status: 400 });
     }
 
     if (!isDocumentCategory(nextCategory)) {

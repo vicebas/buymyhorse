@@ -7,6 +7,7 @@ import ffmpegPath from "ffmpeg-static";
 import sharp from "sharp";
 
 import { deletePublicAsset, uploadPublicAsset } from "@/lib/storage/public-assets";
+import { detectListingMedia } from "@/lib/media/listing-media-validation";
 
 const execFileAsync = promisify(execFile);
 const resolvedFfmpegPath = process.env.FFMPEG_PATH || ffmpegPath || "ffmpeg";
@@ -18,7 +19,19 @@ type ProcessedHorseMedia = {
   posterPath: string | null;
   mimeType: string;
   fileName: string;
+  fileSizeBytes: number;
 };
+
+const globalForVideoQueue = globalThis as typeof globalThis & {
+  horseVideoQueue?: Promise<void>;
+};
+
+export function enqueueHorseVideoProcessing<T>(work: () => Promise<T>) {
+  const previous = globalForVideoQueue.horseVideoQueue ?? Promise.resolve();
+  const result = previous.catch(() => undefined).then(work);
+  globalForVideoQueue.horseVideoQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
 
 export async function processHorseMediaUpload({
   horseId,
@@ -27,11 +40,30 @@ export async function processHorseMediaUpload({
   horseId: string;
   file: File;
 }): Promise<ProcessedHorseMedia> {
-  if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
-    throw new Error("Only image and video uploads are supported.");
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const detected = detectListingMedia(bytes);
+  if (!detected) {
+    throw new Error("Unsupported or invalid listing media file.");
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
+  if (detected.type === "VIDEO") {
+    return enqueueHorseVideoProcessing(() => processHorseMediaBytes({ horseId, file, bytes, detected }));
+  }
+
+  return processHorseMediaBytes({ horseId, file, bytes, detected });
+}
+
+async function processHorseMediaBytes({
+  horseId,
+  file,
+  bytes,
+  detected,
+}: {
+  horseId: string;
+  file: File;
+  bytes: Buffer;
+  detected: NonNullable<ReturnType<typeof detectListingMedia>>;
+}): Promise<ProcessedHorseMedia> {
   const mediaDir = await mkdtemp(path.join(os.tmpdir(), `horseroster-media-${horseId}-`));
   const originalsDir = path.join(mediaDir, "originals");
   const processedDir = path.join(mediaDir, "processed");
@@ -41,9 +73,10 @@ export async function processHorseMediaUpload({
   const posterStoragePrefix = `horses/media/${horseId}/posters`;
 
   const baseName = buildHorseMediaBaseName(file.name);
-  const originalExtension = path.extname(file.name) || getExtensionFromMimeType(file.type);
+  const originalExtension = detected.extension;
   const originalFileName = `${baseName}${originalExtension}`;
   const originalFsPath = path.join(originalsDir, originalFileName);
+  const uploadedKeys: string[] = [];
 
   try {
     await Promise.all([
@@ -54,7 +87,7 @@ export async function processHorseMediaUpload({
 
     await writeFile(originalFsPath, bytes);
 
-    if (file.type.startsWith("image/")) {
+    if (detected.type === "IMAGE") {
       const processedFileName = `${baseName}.webp`;
       const posterFileName = `${baseName}-thumb.webp`;
       const processedFsPath = path.join(processedDir, processedFileName);
@@ -75,22 +108,22 @@ export async function processHorseMediaUpload({
         .webp({ quality: 72 })
         .toFile(posterFsPath);
 
-      await Promise.all([
+      await uploadAllOrThrow([
         uploadPublicAsset({
           key: originalKey,
           body: bytes,
-          contentType: file.type || "application/octet-stream",
-        }),
+          contentType: detected.mimeType,
+        }).then(() => uploadedKeys.push(originalKey)),
         uploadPublicAsset({
           key: processedKey,
           body: await readFile(processedFsPath),
           contentType: "image/webp",
-        }),
+        }).then(() => uploadedKeys.push(processedKey)),
         uploadPublicAsset({
           key: posterKey,
           body: await readFile(posterFsPath),
           contentType: "image/webp",
-        }),
+        }).then(() => uploadedKeys.push(posterKey)),
       ]);
 
       return {
@@ -100,6 +133,7 @@ export async function processHorseMediaUpload({
         posterPath: posterKey,
         mimeType: "image/webp",
         fileName: file.name,
+        fileSizeBytes: file.size,
       };
     }
 
@@ -134,6 +168,7 @@ export async function processHorseMediaUpload({
       processedFsPath,
     ]);
 
+    let posterBytes: Buffer;
     try {
       await execFileAsync(resolvedFfmpegPath, [
         "-y",
@@ -147,6 +182,7 @@ export async function processHorseMediaUpload({
         "scale=960:-2",
         posterFsPath,
       ]);
+      posterBytes = await readFile(posterFsPath);
     } catch {
       await execFileAsync(resolvedFfmpegPath, [
         "-y",
@@ -158,24 +194,25 @@ export async function processHorseMediaUpload({
         "scale=960:-2",
         posterFsPath,
       ]);
+      posterBytes = await readFile(posterFsPath);
     }
 
-    await Promise.all([
+    await uploadAllOrThrow([
       uploadPublicAsset({
         key: originalKey,
         body: bytes,
-        contentType: file.type || "application/octet-stream",
-      }),
+        contentType: detected.mimeType,
+      }).then(() => uploadedKeys.push(originalKey)),
       uploadPublicAsset({
         key: processedKey,
         body: await readFile(processedFsPath),
         contentType: "video/mp4",
-      }),
+      }).then(() => uploadedKeys.push(processedKey)),
       uploadPublicAsset({
         key: posterKey,
-        body: await readFile(posterFsPath),
+        body: posterBytes,
         contentType: "image/jpeg",
-      }),
+      }).then(() => uploadedKeys.push(posterKey)),
     ]);
 
     return {
@@ -185,7 +222,11 @@ export async function processHorseMediaUpload({
       posterPath: posterKey,
       mimeType: "video/mp4",
       fileName: file.name,
+      fileSizeBytes: file.size,
     };
+  } catch (error) {
+    await Promise.all(uploadedKeys.map((key) => deletePublicAsset(key).catch(() => undefined)));
+    throw error;
   } finally {
     await rm(mediaDir, { recursive: true, force: true }).catch(() => null);
   }
@@ -201,6 +242,12 @@ export async function removeHorseMediaFiles(media: {
       .filter(Boolean)
       .map((filePath) => deletePublicAsset(filePath))
   );
+}
+
+async function uploadAllOrThrow(uploads: Promise<unknown>[]) {
+  const results = await Promise.allSettled(uploads);
+  const failure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+  if (failure) throw failure.reason;
 }
 
 export function safeFileName(name: string) {

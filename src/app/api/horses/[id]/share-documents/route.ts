@@ -9,6 +9,7 @@ import { ensureHorseConversation } from "@/lib/conversations/horse-conversation"
 import prisma from "@/lib/db/prisma";
 import { getAppOrigin } from "@/lib/app-url";
 import { sendDirectVaultShareEmail } from "@/lib/email/mailer";
+import { canManageRecords } from "@/lib/auth/policies";
 
 interface RouteContext {
   params: Promise<{
@@ -71,15 +72,19 @@ export async function POST(req: Request, { params }: RouteContext) {
     const horse = await prisma.horse.findFirst({
       where: {
         id,
-        sellerProfileId: seller.id,
       },
       select: {
         id: true,
         name: true,
+        sellerProfileId: true,
+        recordCustodianSellerProfileId: true,
       },
     });
 
     if (!horse) {
+      return NextResponse.json({ error: "Horse not found." }, { status: 404 });
+    }
+    if (!canManageRecords({ actorSellerProfileId: seller.id, listingSellerProfileId: horse.sellerProfileId, recordCustodianSellerProfileId: horse.recordCustodianSellerProfileId })) {
       return NextResponse.json({ error: "Horse not found." }, { status: 404 });
     }
 
@@ -146,7 +151,9 @@ export async function POST(req: Request, { params }: RouteContext) {
       needsSetup = true;
     }
 
-    const conversation = await ensureHorseConversation(horse.id, recipient.id, seller.id);
+    const conversation = seller.id === horse.sellerProfileId
+      ? await ensureHorseConversation(horse.id, recipient.id, seller.id)
+      : null;
 
     const grant = await prisma.$transaction(async (tx) => {
       const upsertedGrant = await tx.accessGrant.upsert({
@@ -185,7 +192,7 @@ export async function POST(req: Request, { params }: RouteContext) {
         })),
       });
 
-      await tx.horseMessage.create({
+      if (conversation) await tx.horseMessage.create({
         data: {
           conversationId: conversation.id,
           senderUserId: session.user.id,
@@ -200,7 +207,7 @@ export async function POST(req: Request, { params }: RouteContext) {
         },
       });
 
-      await tx.horseConversation.update({
+      if (conversation) await tx.horseConversation.update({
         where: {
           id: conversation.id,
         },

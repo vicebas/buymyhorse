@@ -88,6 +88,21 @@ docker compose --env-file .env.production build
 docker compose --env-file .env.production up -d
 ```
 
+For release candidates, use the immutable-image process in `docs/local-release-workflow.md`. Set `APP_IMAGE_TAG` to the verified Git commit and run Compose with `--no-build` so production does not rebuild different source.
+
+## Stage 1 migration sequence
+
+Stage 1 intentionally separates additive media fields from the Description constraint:
+
+1. Run `npm run stage1:description-preflight` against production and require zero null/blank descriptions.
+2. Apply `20261207193000_stage1_listing_media_additive`.
+3. Run `npm run stage1:backfill-media-sizes`; unresolved legacy objects remain null and are conservatively counted by the application.
+4. Deploy and smoke-test the immutable Stage 1 image, including draft creation, retry, publish/unpublish, public media, USEF copy, and legacy Gallery redirects.
+5. Repeat `npm run stage1:description-preflight`.
+6. Apply `20261207194000_stage1_description_required` only after the smoke test and second audit pass.
+
+If the application image must be rolled back after step 6, first drop `Horse_description_non_blank` and remove the `NOT NULL` constraint from `Horse.description`, then restore the previous image. The additive media/USEF columns are safe to retain.
+
 ## Notes
 
 - The app container sets `FFMPEG_PATH=/usr/bin/ffmpeg`

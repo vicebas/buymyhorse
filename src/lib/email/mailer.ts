@@ -120,3 +120,10 @@ export async function sendDirectVaultShareEmail(params: {
     },
   })
 }
+
+export async function sendRecordCustodyEmail(params: { toName: string; toEmail: string; horseName: string; fromBarnName: string }): Promise<void> {
+  const sg = getSendGridClient(); const from = getSendGridFrom();
+  const subject = `Records custody received for ${params.horseName}`;
+  const text = `${params.fromBarnName} transferred management of ${params.horseName}'s records to your HorseRoster barn.`;
+  await sg.send({ from, to: { email: params.toEmail, name: params.toName }, subject, text, html: `<p>${text}</p>` });
+}

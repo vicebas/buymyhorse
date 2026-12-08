@@ -12,6 +12,7 @@ type SelectOption = {
 };
 
 export default function MarketplaceFilters({
+  defaultQuery,
   defaultBreed,
   defaultDiscipline,
   defaultPricingVisibility,
@@ -20,6 +21,7 @@ export default function MarketplaceFilters({
   defaultLocation,
   options,
 }: {
+  defaultQuery: string;
   defaultBreed: string;
   defaultDiscipline: string;
   defaultPricingVisibility: string;
@@ -36,6 +38,7 @@ export default function MarketplaceFilters({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [query, setQuery] = useState(defaultQuery);
 
   const [breed, setBreed] = useState(defaultBreed);
   const [discipline, setDiscipline] = useState(defaultDiscipline);
@@ -61,6 +64,7 @@ export default function MarketplaceFilters({
     setOrDelete(params, "saleType", saleType);
     setOrDelete(params, "sex", sex);
     setOrDelete(params, "location", location);
+    setOrDelete(params, "q", query);
 
     router.push(`/marketplace?${params.toString()}`);
   }
@@ -72,11 +76,27 @@ export default function MarketplaceFilters({
     setSaleType("");
     setSex("");
     setLocation("");
+    setQuery("");
     router.push("/marketplace");
   }
 
   return (
     <div className="rounded-3xl border border-[color:var(--border)] bg-[color:var(--card)] p-5 shadow-[var(--shadow-card)]">
+      <div className="mb-4">
+        <label className="mb-2 block text-sm font-medium text-[color:var(--foreground-soft)]" htmlFor="marketplace-search">
+          Search horses or barns
+        </label>
+        <Input
+          id="marketplace-search"
+          type="search"
+          placeholder="Horse or barn name"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") applyFilters();
+          }}
+        />
+      </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <SelectField label="Discipline" value={discipline} onChange={setDiscipline} options={options.disciplines} />
         <SelectField label="Breed" value={breed} onChange={setBreed} options={options.breeds} />

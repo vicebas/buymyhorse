@@ -351,20 +351,20 @@ export function directVaultShareTemplate(params: {
   const documentSummary =
     documentTitles.length === 1
       ? documentTitles[0]
-      : `${documentTitles.length} selected documents`
+      : `${documentTitles.length} selected records`
 
   return {
     to: toEmail,
-    subject: `${horseName} documents shared from ${barnName}`,
+    subject: `${horseName} records shared from ${barnName}`,
     text: [
       `Hi ${toName},`,
       "",
-      `${senderName} from ${barnName} shared secure HorseVault access for ${horseName}.`,
-      `Shared documents: ${documentSummary}.`,
+      `${senderName} from ${barnName} shared secure Records access for ${horseName}.`,
+      `Shared records: ${documentSummary}.`,
       message ? `Message: ${message}` : null,
       "",
       setupUrl ? `Set up your access: ${setupUrl}` : null,
-      `Open shared documents: ${accessUrl}`,
+      `Open shared records: ${accessUrl}`,
     ]
       .filter(Boolean)
       .join("\n"),
@@ -383,13 +383,13 @@ export function directVaultShareTemplate(params: {
         </tr>
         <tr>
           <td style="padding:40px;">
-            <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#1a1a1a;">${horseName} documents shared with you</h1>
+            <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;color:#1a1a1a;">${horseName} records shared with you</h1>
             <p style="margin:0 0 8px;color:#555;font-size:15px;line-height:1.6;">Hi ${toName},</p>
             <p style="margin:0 0 16px;color:#555;font-size:15px;line-height:1.6;">
-              <strong>${senderName}</strong> from <strong>${barnName}</strong> shared secure HorseVault access for <strong>${horseName}</strong>.
+              <strong>${senderName}</strong> from <strong>${barnName}</strong> shared secure Records access for <strong>${horseName}</strong>.
             </p>
             <p style="margin:0 0 24px;color:#555;font-size:15px;line-height:1.6;">
-              Shared documents: <strong>${documentSummary}</strong>.
+              Shared records: <strong>${documentSummary}</strong>.
             </p>
             ${
               message
@@ -407,7 +407,7 @@ export function directVaultShareTemplate(params: {
               View Shared Documents
             </a>
             <p style="margin:24px 0 0;color:#999;font-size:13px;line-height:1.5;">
-              This link only opens the specific documents selected for ${horseName}.
+              This link only opens the specific records selected for ${horseName}.
             </p>
           </td>
         </tr>

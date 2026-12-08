@@ -592,6 +592,7 @@ async function main() {
     await prisma.horse.create({
       data: {
         sellerProfileId: barn.id,
+        recordCustodianSellerProfileId: barn.id,
         name: horseDef.name,
         breed: horseDef.breed,
         age: horseDef.age,

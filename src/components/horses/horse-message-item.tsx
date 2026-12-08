@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 
 type GrantMetadataFile = {
   id: string;
@@ -21,6 +22,8 @@ type Message = {
     name: string | null;
     email: string | null;
   };
+  senderDisplayName?: string;
+  attachments?: Array<{ id: string; fileName: string; type: "IMAGE" | "VIDEO"; previewUrl: string }>;
 };
 
 function readGrantMetadata(metadata: unknown) {
@@ -81,7 +84,7 @@ export default function HorseMessageItem({
     return (
       <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
         <div className="max-w-[85%] rounded-2xl border border-[rgba(45,84,56,0.18)] bg-[rgba(45,84,56,0.08)] px-4 py-3 text-sm text-[#1f3b28]">
-          <p className="font-medium">Document access granted</p>
+          <p className="font-medium">Records access granted</p>
           <p className="mt-1 text-[#1f3b28]">
             {files.length === 1 ? "1 file was shared." : `${files.length} files were shared.`}
           </p>
@@ -114,7 +117,7 @@ export default function HorseMessageItem({
               href={`/access/grants/${accessGrantId}`}
               className="mt-3 inline-flex text-xs font-medium underline underline-offset-4"
             >
-              Open shared documents
+              Open shared records
             </Link>
           ) : null}
         </div>
@@ -131,7 +134,9 @@ export default function HorseMessageItem({
             : "bg-[color:var(--muted)] text-[color:var(--foreground-strong)]"
         }`}
       >
-        <p>{message.body}</p>
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide opacity-70">{message.senderDisplayName || message.sender.name || message.sender.email || "HorseRoster member"}</p>
+        {message.body ? <p>{message.body}</p> : null}
+        {message.attachments?.length ? <div className="mt-2 grid gap-2">{message.attachments.map((attachment) => attachment.type === "IMAGE" ? <Image key={attachment.id} src={attachment.previewUrl} alt={attachment.fileName} width={480} height={320} unoptimized className="max-h-64 rounded-lg object-contain" /> : <video key={attachment.id} src={attachment.previewUrl} controls controlsList="nodownload" playsInline className="max-h-64 rounded-lg" />)}</div> : null}
       </div>
     </div>
   );

@@ -35,7 +35,7 @@ export default function PublicBarnContactButton({
         className="inline-flex items-center justify-center gap-2 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-foreground)] shadow-[var(--shadow-card)] transition hover:opacity-95"
       >
         <MessageSquare className="h-4 w-4" />
-        Contact Barn
+        Message Barn
       </Link>
     );
   }
@@ -53,7 +53,7 @@ export default function PublicBarnContactButton({
       className="inline-flex items-center gap-2"
     >
       <MessageSquare className="h-4 w-4" />
-      Contact Barn
+      Message Barn
     </Button>
   );
 }

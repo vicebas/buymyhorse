@@ -286,8 +286,6 @@ export function validateHorseForPublishing(horse: {
   sexOptionId?: string | null;
   pricingVisibilityOptionId?: string | null;
   primaryDisciplineId?: string | null;
-  bestSuitedForIds?: string[] | null;
-  horseTypeIds?: string[] | null;
 }) {
   const missing: string[] = [];
 
@@ -297,10 +295,10 @@ export function validateHorseForPublishing(horse: {
   if (!horse.location?.trim()) missing.push("location");
   if (!horse.description?.trim()) missing.push("description");
   if (!horse.image?.trim()) missing.push("main image");
+  if (!horse.breedOptionId) missing.push("breed");
+  if (!horse.sexOptionId) missing.push("sex");
   if (!horse.pricingVisibilityOptionId) missing.push("pricing visibility");
   if (!horse.primaryDisciplineId) missing.push("primary discipline");
-  if (!horse.bestSuitedForIds?.length) missing.push("best suited for");
-  if (!horse.horseTypeIds?.length) missing.push("horse type");
 
   return {
     ok: missing.length === 0,

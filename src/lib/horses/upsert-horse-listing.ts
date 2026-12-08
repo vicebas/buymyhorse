@@ -6,7 +6,7 @@ export type HorseListingPayload = {
   age: number | null;
   height: string | null;
   location: string | null;
-  description: string | null;
+  description: string;
   keyDetails: string | null;
   isPublished: boolean;
   image: string | null;
@@ -27,10 +27,10 @@ export type HorseListingPayload = {
   bestSuitedForIds: string[];
   currentlyCompetingInIds: string[];
   experiencedThroughIds: string[];
-  horseTypeIds: string[];
   feiPassport: boolean;
   equiVaultAvailable: boolean;
   showHighlights: string | null;
+  usefNumber: string | null;
 };
 
 export function buildHorseListingMutation(payload: HorseListingPayload) {
@@ -59,6 +59,7 @@ export function buildHorseListingMutation(payload: HorseListingPayload) {
     feiPassport: payload.feiPassport,
     equiVaultAvailable: payload.equiVaultAvailable,
     showHighlights: payload.showHighlights,
+    usefNumber: payload.usefNumber,
   };
 }
 
@@ -86,11 +87,6 @@ export function buildHorseListingRelationWrites(payload: HorseListingPayload) {
         saleTypeOptionId,
       })),
     },
-    horseTypes: {
-      create: payload.horseTypeIds.map((horseTypeOptionId) => ({
-        horseTypeOptionId,
-      })),
-    },
   };
 }
 
@@ -110,10 +106,6 @@ export function buildHorseListingRelationUpdateWrites(payload: HorseListingPaylo
       deleteMany: {},
       create: relationCreates.saleTypes.create,
     },
-    horseTypes: {
-      deleteMany: {},
-      create: relationCreates.horseTypes.create,
-    },
   };
 }
 
@@ -129,8 +121,6 @@ export function validateHorseListingPayload(payload: HorseListingPayload) {
   if (!payload.breedOptionId) missing.push("breed");
   if (!payload.sexOptionId) missing.push("sex");
   if (!payload.primaryDisciplineId) missing.push("primary discipline");
-  if (!payload.bestSuitedForIds.length) missing.push("best suited for");
-  if (!payload.horseTypeIds.length) missing.push("horse type / intended use");
   if (!payload.pricingVisibilityOptionId) missing.push("pricing visibility");
 
   return {

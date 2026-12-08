@@ -7,6 +7,7 @@ import HorseMediaGallery from "@/components/horses/horse-media-gallery";
 import HorsePrimaryActions from "@/components/horses/horse-primary-actions";
 import HorseEquiTagModal from "@/components/equitag/horse-equitag-modal";
 import SaveHorseButton from "@/components/horses/save-horse-button";
+import UsefNumberDisplay from "@/components/horses/usef-number-display";
 import { authOptions } from "@/lib/auth/options";
 import { getUserAppHeaderVariant } from "@/lib/auth/get-user-app-header-variant";
 import { getBuyerHorseAccess } from "@/lib/vault/access";
@@ -235,6 +236,8 @@ export default async function HorsePage({
               {getHorseBreedLabel(horse) || "Breed not specified"}
             </p>
 
+            {horse.usefNumber ? <UsefNumberDisplay value={horse.usefNumber} /> : null}
+
             <div className="mt-6">
               <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[color:var(--foreground-soft)]">
                 Pricing visibility
@@ -304,7 +307,7 @@ export default async function HorsePage({
             </div>
 
             <div className="mt-8 rounded-2xl border border-[color:var(--border)] bg-[color:var(--background-elevated)] p-5">
-              <p className="text-sm text-[color:var(--foreground-soft)]">Barn</p>
+              <p className="text-sm font-semibold text-[color:var(--foreground-strong)]">Contact Barn</p>
               <p className="mt-1 text-base font-medium text-[color:var(--foreground-strong)]">
                 {horse.sellerProfile.displayName}
               </p>
@@ -313,7 +316,7 @@ export default async function HorsePage({
                   href={`/barn/${horse.sellerProfile.slug}`}
                   className=" mt-1 text-sm font-medium text-[color:var(--foreground-strong)] underline"
                 >
-                  View Barn
+                  View Barn Profile
                 </Link>
               ) : null}
             </div>

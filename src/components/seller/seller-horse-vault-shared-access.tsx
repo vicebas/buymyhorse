@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import GrantExpirationButton from "@/components/seller/grant-expiration-button";
 import GrantRevokeButton from "@/components/seller/grant-revoke-button";
 import { formatDocumentCategory } from "@/lib/vault/document-categories";
-import type { SellerHorseVaultSharedAccessItem } from "@/lib/vault/shared-access";
+import type { SellerRecordsSharedAccessItem } from "@/lib/vault/shared-access";
 
 function formatDateTime(value: string | null) {
   if (!value) {
@@ -15,7 +15,7 @@ function formatDateTime(value: string | null) {
   return new Date(value).toLocaleString();
 }
 
-function getOriginClasses(origin: SellerHorseVaultSharedAccessItem["origin"]) {
+function getOriginClasses(origin: SellerRecordsSharedAccessItem["origin"]) {
   switch (origin) {
     case "DIRECT_SHARE":
       return "border-emerald-200 bg-emerald-50 text-emerald-700";
@@ -26,7 +26,7 @@ function getOriginClasses(origin: SellerHorseVaultSharedAccessItem["origin"]) {
   }
 }
 
-function getStatusClasses(status: SellerHorseVaultSharedAccessItem["status"]) {
+function getStatusClasses(status: SellerRecordsSharedAccessItem["status"]) {
   switch (status) {
     case "ACTIVE":
       return "bg-[rgba(45,84,56,0.14)] text-[color:var(--foreground-strong)]";
@@ -37,12 +37,12 @@ function getStatusClasses(status: SellerHorseVaultSharedAccessItem["status"]) {
   }
 }
 
-export default function SellerHorseVaultSharedAccess({
+export default function SellerRecordsSharedAccess({
   items,
 }: {
-  items: SellerHorseVaultSharedAccessItem[];
+  items: SellerRecordsSharedAccessItem[];
 }) {
-  const [statusFilter, setStatusFilter] = useState<"ALL" | SellerHorseVaultSharedAccessItem["status"]>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | SellerRecordsSharedAccessItem["status"]>("ALL");
   const [recipientQuery, setRecipientQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
 

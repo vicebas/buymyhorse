@@ -4,25 +4,19 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { getSellerWriteBlockError } from "@/lib/admin/moderation";
 import { authOptions } from "@/lib/auth/options";
-import { canPublishHorseForSeller, validateHorseForPublishing } from "@/lib/billing/entitlements";
+import { createApiError } from "@/lib/api/errors";
 import { createHorseEquiTag } from "@/lib/equitag/service";
 import { buildHorseListingMutation, buildHorseListingRelationWrites } from "@/lib/horses/upsert-horse-listing";
 import { parseStringList } from "@/lib/horses/listing-options";
-import { deletePublicAsset, uploadPublicAsset } from "@/lib/storage/public-assets";
-import { NotificationType } from "@/generated/prisma/client";
-import { dispatchHorseNotification } from "@/lib/notifications/dispatch";
+import { deletePublicAsset } from "@/lib/storage/public-assets";
 import { trackProductEventSafely } from "@/lib/product-events/track";
-import { hasHorsePhotoSelection, parseHorsePhotoPlan, syncHorsePhotoPlan } from "@/lib/media/horse-photo-plan";
-
-function safeFileName(name: string) {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_");
-}
+import { validateUsefNumber } from "@/lib/horses/usef-number";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json(createApiError("UNAUTHORIZED", "Unauthorized"), { status: 401 });
   }
 
   const seller = await prisma.sellerProfile.findUnique({
@@ -37,13 +31,13 @@ export async function POST(req: Request) {
   });
 
   if (!seller) {
-    return NextResponse.json({ error: "Seller not found" }, { status: 400 });
+    return NextResponse.json(createApiError("NOT_FOUND", "Barn not found"), { status: 404 });
   }
 
   const sellerWriteBlocked = getSellerWriteBlockError(seller);
 
   if (sellerWriteBlocked) {
-    return NextResponse.json({ error: sellerWriteBlocked }, { status: 403 });
+    return NextResponse.json(createApiError("FORBIDDEN", sellerWriteBlocked), { status: 403 });
   }
 
   const formData = await req.formData();
@@ -54,7 +48,6 @@ export async function POST(req: Request) {
   const height = String(formData.get("height") || "").trim();
   const location = String(formData.get("location") || "").trim();
   const keyDetails = String(formData.get("keyDetails") || "").trim();
-  const publishToMarketplace = formData.get("isPublished") === "on";
   const breedOptionId = String(formData.get("breedOptionId") || "").trim() || null;
   const sexOptionId = String(formData.get("sexOptionId") || "").trim() || null;
   const primaryDisciplineId = String(formData.get("primaryDisciplineId") || "").trim() || null;
@@ -69,67 +62,31 @@ export async function POST(req: Request) {
   const bestSuitedForIds = parseStringList(formData.getAll("bestSuitedForIds"));
   const currentlyCompetingInIds = parseStringList(formData.getAll("currentlyCompetingInIds"));
   const experiencedThroughIds = parseStringList(formData.getAll("experiencedThroughIds"));
-  const horseTypeIds = parseStringList(formData.getAll("horseTypeIds"));
   const feiPassport = formData.get("feiPassport") === "on";
   const equiVaultAvailable = formData.get("equiVaultAvailable") === "on";
   const showHighlights = String(formData.get("showHighlights") || "").trim();
-  const photoPlan = parseHorsePhotoPlan(formData.get("photoPlan"));
-  const newPhotoFiles = formData
-    .getAll("newPhotoFiles")
-    .filter((value): value is File => value instanceof File && value.size > 0);
+  const usef = validateUsefNumber(String(formData.get("usefNumber") || ""));
 
   if (!name) {
-    return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    return NextResponse.json(createApiError("VALIDATION_ERROR", "Name is required", { fieldErrors: { name: ["Name is required."] } }), { status: 400 });
   }
-
-  if (publishToMarketplace) {
-    const publishValidation = validateHorseForPublishing({
-      name,
-      age: age ? Number(age) : null,
-      height,
-      location,
-      description,
-      image: hasHorsePhotoSelection(photoPlan) ? "planned-photo" : null,
-      breedOptionId,
-      sexOptionId,
-      primaryDisciplineId,
-      pricingVisibilityOptionId,
-      bestSuitedForIds,
-      horseTypeIds,
-    });
-
-    if (!publishValidation.isPublishReady) {
-      return NextResponse.json(
-        {
-          error: `Complete the listing before publishing. Missing: ${publishValidation.missing.join(", ")}.`,
-        },
-        { status: 400 }
-      );
-    }
-
-    const canPublish = await canPublishHorseForSeller({ sellerId: seller.id });
-
-    if (!canPublish) {
-        return NextResponse.json(
-          {
-          error: "Your current billing plan does not include another published horse profile. Buy additional horse profiles or keep this horse inactive.",
-          },
-          { status: 403 }
-        );
-    }
+  if (!description) {
+    return NextResponse.json(createApiError("VALIDATION_ERROR", "Description is required", { fieldErrors: { description: ["Description is required."] } }), { status: 400 });
   }
+  if (usef.error) return NextResponse.json(createApiError("VALIDATION_ERROR", usef.error, { fieldErrors: { usefNumber: [usef.error] } }), { status: 400 });
 
   const horse = await prisma.horse.create({
     data: {
       sellerProfileId: seller.id,
+      recordCustodianSellerProfileId: seller.id,
       ...buildHorseListingMutation({
         name,
         age: age ? Number(age) : null,
         height: height || null,
         location: location || null,
-        description: description || null,
+        description,
         keyDetails: keyDetails || null,
-        isPublished: publishToMarketplace,
+        isPublished: false,
         image: null,
         breedOptionId,
         sexOptionId,
@@ -148,19 +105,19 @@ export async function POST(req: Request) {
         bestSuitedForIds,
         currentlyCompetingInIds,
         experiencedThroughIds,
-        horseTypeIds,
         feiPassport,
         equiVaultAvailable,
         showHighlights: showHighlights || null,
+        usefNumber: usef.value,
       }),
       ...buildHorseListingRelationWrites({
         name,
         age: age ? Number(age) : null,
         height: height || null,
         location: location || null,
-        description: description || null,
+        description,
         keyDetails: keyDetails || null,
-        isPublished: publishToMarketplace,
+        isPublished: false,
         image: null,
         breedOptionId,
         sexOptionId,
@@ -179,23 +136,13 @@ export async function POST(req: Request) {
         bestSuitedForIds,
         currentlyCompetingInIds,
         experiencedThroughIds,
-        horseTypeIds,
         feiPassport,
         equiVaultAvailable,
         showHighlights: showHighlights || null,
+        usefNumber: usef.value,
       }),
     },
   });
-
-  if (photoPlan.length > 0) {
-    await syncHorsePhotoPlan({
-      horseId: horse.id,
-      currentImagePath: horse.image,
-      existingImageMedia: [],
-      plan: photoPlan,
-      newPhotoFiles,
-    });
-  }
 
   try {
     await createHorseEquiTag(seller.id, horse.id);
@@ -204,12 +151,7 @@ export async function POST(req: Request) {
     await prisma.horse.delete({ where: { id: horse.id } }).catch(() => null);
     await deletePublicAsset(horse.image).catch(() => null);
 
-    return NextResponse.json(
-      {
-        error: 'Horse could not be created because its EquiTag could not be generated. Please try again.',
-      },
-      { status: 500 }
-    );
+    return NextResponse.json(createApiError("STORAGE_ERROR", "Horse could not be created because its EquiTag could not be generated. Please try again.", { retryable: true }), { status: 500 });
   }
 
   void trackProductEventSafely({
@@ -218,20 +160,9 @@ export async function POST(req: Request) {
     horseId: horse.id,
   });
 
-  if (horse.isPublished) {
-    dispatchHorseNotification({
-      type: NotificationType.NEW_HORSE_FROM_FOLLOWED_BARN,
-      sellerProfileId: horse.sellerProfileId,
-      horseId: horse.id,
-      horseName: horse.name,
-      barnName: seller.displayName,
-      barnSlug: seller.slug ?? "",
-    }).catch(() => {})
-  }
-
   return NextResponse.json(
-    await prisma.horse.findUnique({
+    { ...(await prisma.horse.findUnique({
       where: { id: horse.id },
-    })
+    })), horseId: horse.id, draft: true }
   );
 }

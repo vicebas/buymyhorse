@@ -1,0 +1,57 @@
+name: horseroster-test
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: horseroster_test
+      POSTGRES_USER: horseroster_test
+      POSTGRES_PASSWORD: horseroster_test
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - test_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U horseroster_test -d horseroster_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  minio:
+    # Silo is a maintained, API-compatible MinIO server. The image is pinned so
+    # a local release candidate always uses the same storage implementation.
+    image: pgsty/silo@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: horseroster-test
+      MINIO_ROOT_PASSWORD: horseroster-test-secret
+    ports:
+      - "127.0.0.1:59000:9000"
+      - "127.0.0.1:59001:9001"
+    volumes:
+      - test_minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  minio-init:
+    image: pgsty/silo@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >-
+      /bin/sh -c "
+      mc alias set local http://minio:9000 horseroster-test horseroster-test-secret;
+      mc mb --ignore-existing local/horseroster-test-public;
+      mc mb --ignore-existing local/horseroster-test-private;
+      mc anonymous set download local/horseroster-test-public;
+      mc anonymous set none local/horseroster-test-private;
+      "
+
+volumes:
+  test_postgres_data:
+  test_minio_data:

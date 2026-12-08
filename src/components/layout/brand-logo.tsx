@@ -31,7 +31,7 @@ export function BrandLogo({
           width={335}
           height={52}
           priority={priority}
-          className="brand-logo-light h-8 w-auto md:h-10"
+          className="brand-logo-light h-6 w-auto md:h-[26px]"
         />
         <Image
           src="/branding/horseroster-logo-primary-dark.svg"
@@ -39,7 +39,7 @@ export function BrandLogo({
           width={335}
           height={52}
           priority={priority}
-          className="brand-logo-dark h-8 w-auto md:h-10"
+          className="brand-logo-dark h-6 w-auto md:h-[26px]"
         />
       </Link>
     );
@@ -58,7 +58,7 @@ export function BrandLogo({
           width={335}
           height={52}
           priority={priority}
-          className="h-8 w-auto md:h-10"
+          className="h-6 w-auto md:h-[26px]"
         />
       </Link>
     );

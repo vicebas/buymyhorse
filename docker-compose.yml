@@ -1,5 +1,6 @@
 services:
   app:
+    image: horseroster:${APP_IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: Dockerfile

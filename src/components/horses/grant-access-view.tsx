@@ -1,4 +1,5 @@
 import Link from "next/link";
+import RecordPreviewButton from "@/components/records/record-preview-button";
 
 import { formatDocumentCategory } from "@/lib/vault/document-categories";
 import type { BuyerHorseAccessStatus } from "@/lib/vault/access";
@@ -47,9 +48,9 @@ export default function GrantAccessView({
     <section className="mx-auto max-w-5xl px-6 py-10">
       <div className="mb-8">
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-stone-500">
-          Document Access
+          Records Access
         </p>
-        <h1 className="mt-2 font-serif text-4xl">{horseName ? `${horseName}'s HorseVault` : "HorseVault"}</h1>
+        <h1 className="mt-2 font-serif text-4xl">{horseName ? `${horseName}'s Records` : "Records"}</h1>
         <p className="mt-3 max-w-2xl text-stone-600">
           Access is provided for convenience and does not replace due diligence.
         </p>
@@ -66,7 +67,7 @@ export default function GrantAccessView({
           </h2>
           <p className="mt-3 text-stone-600">
             {status === "NONE"
-              ? "Request access from the horse page to view private documents."
+              ? "Request access from the horse page to view private records."
               : "Please contact the seller if you need renewed access to these files."}
           </p>
           <div className="mt-6">
@@ -80,9 +81,9 @@ export default function GrantAccessView({
         </div>
       ) : documents.length === 0 ? (
         <div className="rounded-3xl border border-stone-200 bg-white p-10 shadow-sm">
-          <h2 className="font-serif text-3xl text-stone-900">No files shared yet</h2>
+          <h2 className="font-serif text-3xl text-stone-900">No records shared yet</h2>
           <p className="mt-3 text-stone-600">
-            Your access is active, but there are no files available in the shared scope yet.
+            Your access is active, but there are no records available in the shared scope yet.
           </p>
         </div>
       ) : (
@@ -120,12 +121,7 @@ export default function GrantAccessView({
                   </div>
                 </div>
 
-                <Link
-                  href={`/api/grants/${grant?.id}/documents/${document.id}/download`}
-                  className="inline-flex items-center justify-center rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white"
-                >
-                  Download
-                </Link>
+                {grant?.id ? <RecordPreviewButton endpoint={`/api/grants/${grant.id}/documents/${document.id}/preview`} /> : null}
               </div>
             </div>
           ))}

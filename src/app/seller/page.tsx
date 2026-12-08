@@ -7,7 +7,6 @@ import {
     Eye,
     FileText,
     FolderOpen,
-    Images,
     Pencil,
     Plus,
     TrendingUp,
@@ -240,7 +239,7 @@ export default async function SellerPage() {
                     </p>
                     <h1 className="mt-3 text-5xl font-extrabold">MyBarn</h1>
                     <p className="mt-3 max-w-2xl text-lg text-[color:var(--foreground-soft)]">
-                        Manage your horse profiles, HorseVault documents, marketplace listings, and buyer inquiries.
+                        Manage your horse profiles, Records documents, marketplace listings, and buyer inquiries.
                     </p>
                 </div>
             </section>
@@ -305,10 +304,10 @@ export default async function SellerPage() {
                                     Get EquiTags
                                 </Button>
                             </Link>
-                            <Link href="/mybarn/horsevault">
+                            <Link href="/mybarn/records">
                                 <Button variant="outline" className="inline-flex items-center gap-2">
                                     <FileText className="h-4 w-4" />
-                                    HorseVault
+                                    Records
                                 </Button>
                             </Link>
                         </div>
@@ -487,11 +486,11 @@ export default async function SellerPage() {
                         </button>
 
                         <Link
-                            href="/mybarn/horsevault"
+                            href="/mybarn/records"
                             className="inline-flex items-center gap-2 rounded-lg px-5 py-2 text-md font-medium text-[color:var(--foreground-soft)]"
                         >
                             <FileText className="h-4 w-4" />
-                            HorseVault
+                            Records
                         </Link>
 
                         <Link
@@ -499,7 +498,7 @@ export default async function SellerPage() {
                             className="inline-flex items-center gap-2 rounded-lg px-5 py-2 text-md font-medium text-[color:var(--foreground-soft)]"
                         >
                             <FileText className="h-4 w-4" />
-                            HorseVault Requests
+                            Records Requests
                         </Link>
 
                         <Link
@@ -636,14 +635,7 @@ export default async function SellerPage() {
                                             </Button>
                                         </Link>
 
-                                        <Link href={`/mybarn/horses/${horse.id}/gallery`}>
-                                            <Button variant="outline" className="inline-flex items-center gap-2">
-                                                <Images className="h-4 w-4" />
-                                                Gallery
-                                            </Button>
-                                        </Link>
-
-                                        <Link href={`/mybarn/horses/${horse.id}/vault`}>
+                                        <Link href={`/mybarn/horses/${horse.id}/records`}>
                                             <Button variant="outline" className="inline-flex items-center gap-2">
                                                 <FileText className="h-4 w-4" />
                                                 Documents

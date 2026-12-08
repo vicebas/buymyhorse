@@ -18,6 +18,17 @@ function slugify(text: string) {
     .replace(/(^-|-$)+/g, "");
 }
 
+function parseOptionalHttpsUrl(value: FormDataEntryValue | null) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function uniqueSellerSlug(baseSlug: string, currentSellerId: string) {
   let slug = baseSlug || "seller";
   let counter = 1;
@@ -85,6 +96,12 @@ export async function POST(req: Request) {
     const headline = String(formData.get("headline") || "").trim();
     const location = String(formData.get("location") || "").trim();
     const website = String(formData.get("website") || "").trim();
+    const socialLinks = {
+      instagram: parseOptionalHttpsUrl(formData.get("instagram")),
+      facebook: parseOptionalHttpsUrl(formData.get("facebook")),
+      tiktok: parseOptionalHttpsUrl(formData.get("tiktok")),
+      youtube: parseOptionalHttpsUrl(formData.get("youtube")),
+    };
     const bio = String(formData.get("bio") || "").trim();
     const phone = String(formData.get("phone") || "").trim();
     const primaryNotificationEmail = String(formData.get("primaryNotificationEmail") || "").trim();
@@ -94,6 +111,10 @@ export async function POST(req: Request) {
 
     if (!displayName) {
       return NextResponse.json({ error: "Display name is required." }, { status: 400 });
+    }
+
+    if (Object.values(socialLinks).some((value) => value === undefined)) {
+      return NextResponse.json({ error: "Social profile links must be valid HTTPS URLs." }, { status: 400 });
     }
 
     let logoPath = seller.logo;
@@ -136,6 +157,10 @@ export async function POST(req: Request) {
           headline: headline || null,
           location: location || null,
           website: website || null,
+          instagram: socialLinks.instagram,
+          facebook: socialLinks.facebook,
+          tiktok: socialLinks.tiktok,
+          youtube: socialLinks.youtube,
           bio: bio || null,
           phone: phone || null,
           primaryNotificationEmail: primaryNotificationEmail || null,

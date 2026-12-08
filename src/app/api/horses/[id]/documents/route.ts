@@ -5,8 +5,13 @@ import prisma from "@/lib/db/prisma";
 import { getHorseWriteBlockError, getSellerWriteBlockError } from "@/lib/admin/moderation";
 import { authOptions } from "@/lib/auth/options";
 import { uploadPrivateAsset } from "@/lib/storage/private-assets";
+import { deletePrivateAsset } from "@/lib/storage/private-assets";
 import { trackProductEventSafely } from "@/lib/product-events/track";
 import { isDocumentCategory } from "@/lib/vault/document-categories";
+import { UPLOAD_LIMITS } from "@/lib/uploads/limits";
+import { detectPrivateFile } from "@/lib/uploads/private-media";
+import { canManageRecords } from "@/lib/auth/policies";
+import { createApiError } from "@/lib/api/errors";
 
 interface RouteProps {
   params: Promise<{
@@ -51,13 +56,14 @@ export async function POST(req: Request, { params }: RouteProps) {
     const horse = await prisma.horse.findFirst({
       where: {
         id,
-        sellerProfileId: seller.id,
       },
       select: {
         id: true,
         name: true,
         adminDisabledAt: true,
         adminDisableReason: true,
+        sellerProfileId: true,
+        recordCustodianSellerProfileId: true,
         sellerProfile: {
           select: {
             adminDisabledAt: true,
@@ -69,6 +75,9 @@ export async function POST(req: Request, { params }: RouteProps) {
 
     if (!horse) {
       return NextResponse.json({ error: "Horse not found." }, { status: 404 });
+    }
+    if (!canManageRecords({ actorSellerProfileId: seller.id, listingSellerProfileId: horse.sellerProfileId, recordCustodianSellerProfileId: horse.recordCustodianSellerProfileId })) {
+      return NextResponse.json(createApiError("FORBIDDEN", "You do not manage this horse's records."), { status: 403 });
     }
 
     const horseWriteBlocked = getHorseWriteBlockError(horse);
@@ -83,7 +92,7 @@ export async function POST(req: Request, { params }: RouteProps) {
     const file = formData.get("file");
 
     if (!title) {
-      return NextResponse.json({ error: "Document title is required." }, { status: 400 });
+      return NextResponse.json({ error: "Record title is required." }, { status: 400 });
     }
 
     if (!isDocumentCategory(category)) {
@@ -97,9 +106,16 @@ export async function POST(req: Request, { params }: RouteProps) {
     if (file.size === 0) {
       return NextResponse.json({ error: "Uploaded file is empty." }, { status: 400 });
     }
+    if (file.size > UPLOAD_LIMITS.records.fileMaxBytes) {
+      return NextResponse.json(createApiError("QUOTA_EXCEEDED", "Records must be 100 MB or smaller."), { status: 413 });
+    }
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    const detected = detectPrivateFile(buffer);
+    if (!detected) {
+      return NextResponse.json(createApiError("UNSUPPORTED_MEDIA_TYPE", "The selected record is not a valid file."), { status: 415 });
+    }
 
     const timestamp = Date.now();
     const fileName = safeFileName(file.name);
@@ -109,44 +125,38 @@ export async function POST(req: Request, { params }: RouteProps) {
     await uploadPrivateAsset({
       key: storageKey,
       body: buffer,
-      contentType: file.type || "application/octet-stream",
+      contentType: detected.mimeType,
     });
-
-    const document = await prisma.horseDocument.create({
-      data: {
+    let document;
+    try {
+      document = await prisma.$transaction(async (tx) => {
+        const created = await tx.horseDocument.create({ data: {
         horseId: horse.id,
         title,
         filePath: storageKey,
         fileName: file.name,
-        mimeType: file.type || null,
+        mimeType: detected.mimeType,
         isPrivate: true,
         category,
         fileSizeBytes: file.size,
         uploadedByUserId: session.user.id,
-      },
-      select: {
+        }, select: {
         id: true,
         title: true,
         fileName: true,
         category: true,
         fileSizeBytes: true,
-      },
-    });
-
-    await prisma.vaultActivityLog.create({
-      data: {
-        horseId: horse.id,
-        horseDocumentId: document.id,
-        actorUserId: session.user.id,
-        activityType: "DOCUMENT_UPLOADED",
-        metadata: {
-          title,
-          category,
-          fileName: file.name,
-          fileSizeBytes: file.size,
-        },
-      },
-    });
+        } });
+        await tx.vaultActivityLog.create({ data: {
+          horseId: horse.id, horseDocumentId: created.id, actorUserId: session.user.id,
+          activityType: "DOCUMENT_UPLOADED", metadata: { title, category, fileName: file.name, fileSizeBytes: file.size },
+        } });
+        return created;
+      });
+    } catch (error) {
+      await deletePrivateAsset(storageKey).catch(() => undefined);
+      throw error;
+    }
 
     void trackProductEventSafely({
       actorUserId: session.user.id,

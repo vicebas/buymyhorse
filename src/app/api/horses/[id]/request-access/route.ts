@@ -60,6 +60,7 @@ export async function POST(req: Request, { params }: RouteContext) {
         deletedAt: true,
         adminDisabledAt: true,
         sellerProfileId: true,
+        recordCustodianSellerProfileId: true,
         sellerProfile: {
           select: {
             adminDisabledAt: true,
@@ -99,7 +100,7 @@ export async function POST(req: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Buyer not found." }, { status: 404 });
     }
 
-    if (buyer.sellerProfile?.id === horse.sellerProfileId) {
+    if (buyer.sellerProfile?.id === horse.sellerProfileId || buyer.sellerProfile?.id === horse.recordCustodianSellerProfileId) {
       return NextResponse.json(
         { error: "You cannot request access to your own horse." },
         { status: 400 }

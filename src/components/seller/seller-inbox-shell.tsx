@@ -138,8 +138,8 @@ export default function SellerInboxShell({
               lastActivityAt: new Date(message.createdAt).toISOString(),
               lastMessagePreview:
                 message.messageType === "GRANT"
-                  ? "Document access granted"
-                  : message.body || "No messages yet",
+                  ? "Records access granted"
+                  : message.body || (message.attachments?.length === 1 ? (message.attachments[0].type === "IMAGE" ? "Photo" : "Video") : message.attachments?.length ? `${message.attachments.length} attachments` : "No messages yet"),
             }
           : conversation
       );

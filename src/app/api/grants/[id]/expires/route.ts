@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import prisma from "@/lib/db/prisma";
 import { authOptions } from "@/lib/auth/options";
+import { canManageRecords } from "@/lib/auth/policies";
 
 type ExpirationBody = {
   expiresAt?: string | null;
@@ -47,6 +48,7 @@ export async function POST(
         select: {
           id: true,
           sellerProfileId: true,
+          recordCustodianSellerProfileId: true,
         },
       },
     },
@@ -56,7 +58,7 @@ export async function POST(
     return NextResponse.json({ error: "Grant not found." }, { status: 404 });
   }
 
-  if (grant.horse.sellerProfileId !== seller.id) {
+  if (!canManageRecords({ actorSellerProfileId: seller.id, listingSellerProfileId: grant.horse.sellerProfileId, recordCustodianSellerProfileId: grant.horse.recordCustodianSellerProfileId })) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
   }
 

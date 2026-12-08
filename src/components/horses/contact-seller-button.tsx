@@ -34,7 +34,7 @@ export default function ContactSellerButton({
           className ?? ""
         }`}
       >
-        Contact Barn
+        Message Barn
       </Link>
     );
   }
@@ -67,7 +67,7 @@ export default function ContactSellerButton({
       className={`inline-flex w-full items-center justify-center gap-2 ${className ?? ""}`}
     >
       <MessageSquare className="h-4 w-4" />
-      Contact Barn
+      Message Barn
     </Button>
   );
 }

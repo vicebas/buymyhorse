@@ -49,6 +49,7 @@ export async function POST(req: Request) {
     },
     select: {
       id: true,
+      isPublished: true,
       sellerProfileId: true,
       name: true,
       age: true,
@@ -60,19 +61,6 @@ export async function POST(req: Request) {
       sexOptionId: true,
       primaryDisciplineId: true,
       pricingVisibilityOptionId: true,
-      horseTypes: {
-        select: {
-          horseTypeOptionId: true,
-        },
-      },
-      divisionTags: {
-        where: {
-          context: "BEST_SUITED_FOR",
-        },
-        select: {
-          divisionOptionId: true,
-        },
-      },
       adminDisabledAt: true,
       adminDisableReason: true,
       sellerProfile: {
@@ -97,11 +85,7 @@ export async function POST(req: Request) {
   const nextPublishedState = Boolean(body.isPublished);
 
   if (nextPublishedState) {
-    const publishValidation = validateHorseForPublishing({
-      ...existingHorse,
-      bestSuitedForIds: existingHorse.divisionTags.map((item) => item.divisionOptionId),
-      horseTypeIds: existingHorse.horseTypes.map((item) => item.horseTypeOptionId),
-    });
+    const publishValidation = validateHorseForPublishing(existingHorse);
 
     if (!publishValidation.isPublishReady) {
       return NextResponse.json(
@@ -137,7 +121,7 @@ export async function POST(req: Request) {
     },
   });
 
-  if (nextPublishedState === true) {
+  if (nextPublishedState === true && !existingHorse.isPublished) {
     dispatchHorseNotification({
       type: NotificationType.NEW_HORSE_FROM_FOLLOWED_BARN,
       sellerProfileId: horse.sellerProfileId,

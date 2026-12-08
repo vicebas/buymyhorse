@@ -23,6 +23,10 @@ interface SellerProfileFormData {
   primaryNotificationEmail: string | null;
   location: string | null;
   website: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  tiktok: string | null;
+  youtube: string | null;
   logo: string | null;
   coverImage: string | null;
   headline: string | null;
@@ -48,6 +52,10 @@ export default function SellerSettingsForm({
     headline: seller.headline || "",
     location: seller.location || "",
     website: seller.website || "",
+    instagram: seller.instagram || "",
+    facebook: seller.facebook || "",
+    tiktok: seller.tiktok || "",
+    youtube: seller.youtube || "",
     bio: seller.bio || "",
     phone: seller.phone || "",
     primaryNotificationEmail: seller.primaryNotificationEmail || "",
@@ -93,6 +101,10 @@ export default function SellerSettingsForm({
     formData.append("headline", form.headline);
     formData.append("location", form.location);
     formData.append("website", form.website);
+    formData.append("instagram", form.instagram);
+    formData.append("facebook", form.facebook);
+    formData.append("tiktok", form.tiktok);
+    formData.append("youtube", form.youtube);
     formData.append("bio", form.bio);
     formData.append(
       "featuredHorses",
@@ -239,6 +251,26 @@ export default function SellerSettingsForm({
                       setForm((prev) => ({ ...prev, website: e.target.value }))
                     }
                   />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Label>Social profiles</Label>
+                <p className="text-xs text-[color:var(--foreground-soft)]">Optional public HTTPS links.</p>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {(["instagram", "facebook", "tiktok", "youtube"] as const).map((network) => (
+                    <div className="space-y-2" key={network}>
+                      <Label htmlFor={network} className="capitalize">{network}</Label>
+                      <Input
+                        id={network}
+                        type="url"
+                        inputMode="url"
+                        placeholder={`https://${network}.com/...`}
+                        value={form[network]}
+                        onChange={(event) => setForm((previous) => ({ ...previous, [network]: event.target.value }))}
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
 

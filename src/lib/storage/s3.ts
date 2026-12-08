@@ -21,8 +21,12 @@ function requiredEnv(name: string) {
 }
 
 function getS3Client() {
+  const endpoint = process.env.AWS_S3_ENDPOINT?.trim() || undefined;
+
   return new S3Client({
     region: requiredEnv("AWS_REGION"),
+    endpoint,
+    forcePathStyle: process.env.AWS_S3_FORCE_PATH_STYLE === "true",
   });
 }
 
@@ -60,6 +64,10 @@ export function buildAttachmentContentDisposition(fileName: string) {
       .slice(0, 180) || "download";
 
   return `attachment; filename="${asciiFileName}"; filename*=UTF-8''${encodeRfc5987Value(originalFileName)}`;
+}
+
+export function buildInlineContentDisposition(fileName: string) {
+  return buildAttachmentContentDisposition(fileName).replace(/^attachment;/, "inline;");
 }
 
 export function getPublicAssetBaseUrl() {
@@ -291,5 +299,26 @@ export async function createPrivateDownloadUrl({
       : undefined,
   });
 
+  return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+}
+
+export async function createPrivatePreviewUrl({
+  key,
+  fileName,
+  contentType,
+  expiresInSeconds = SIGNED_URL_EXPIRES_SECONDS,
+}: {
+  key: string;
+  fileName: string;
+  contentType?: string | null;
+  expiresInSeconds?: number;
+}) {
+  const client = getS3Client();
+  const command = new GetObjectCommand({
+    Bucket: getPrivateBucketName(),
+    Key: key,
+    ResponseContentType: contentType || "application/octet-stream",
+    ResponseContentDisposition: buildInlineContentDisposition(fileName),
+  });
   return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
 }

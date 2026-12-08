@@ -93,7 +93,7 @@ export default function PricingPlanExperience({
         disabled={loading}
         trialEnabled={trialEnabled}
         trialDays={trialDays}
-        vaultHref="/mybarn/horsevault"
+        vaultHref="/mybarn/records"
         vaultOnboardingHref={
           hasBarn
             ? null

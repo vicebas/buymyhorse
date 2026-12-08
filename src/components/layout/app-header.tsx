@@ -452,7 +452,7 @@ function getNavItems(
     { href: "/dashboard", label: "Dashboard", key: "dashboard", icon: Home },
     { href: "/marketplace", label: "Marketplace", key: "marketplace", icon: LayoutGrid },
     { href: "/shop", label: "Shop", key: "shop", icon: ShoppingBag },
-    { href: "/buyer/saved", label: "Favorites", key: "saved", icon: Heart },
+    { href: "/buyer/saved", label: "Saved Horses", key: "saved", icon: Heart },
   ];
 }
 

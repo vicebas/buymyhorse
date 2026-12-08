@@ -54,6 +54,7 @@ type ConversationWithPreview = {
     messageType: "TEXT" | "GRANT";
     createdAt: Date;
     senderUserId: string;
+    attachments: Array<{ type: "IMAGE" | "VIDEO" }>;
   }>;
 };
 
@@ -62,9 +63,11 @@ function getLastMessagePreview(message?: ConversationWithPreview["messages"][num
     return "No messages yet";
   }
 
-  return message.messageType === "GRANT"
-    ? "Document access granted"
-    : message.body || "No messages yet";
+  if (message.messageType === "GRANT") return "Records access granted";
+  if (message.body) return message.body;
+  if (message.attachments.length === 1) return message.attachments[0].type === "IMAGE" ? "Photo" : "Video";
+  if (message.attachments.length > 1) return `${message.attachments.length} attachments`;
+  return "No messages yet";
 }
 
 function isConversationUnread({
@@ -170,6 +173,7 @@ export async function getMessageInboxItems(
           messageType: true,
           createdAt: true,
           senderUserId: true,
+          attachments: { select: { type: true } },
         },
       },
     },
@@ -230,7 +234,7 @@ export async function getMessageInboxItems(
         contextLabel: roleInConversation === "seller" ? "Your horse" : "Sent inquiry",
         contextDescription:
           roleInConversation === "seller" ? "Incoming lead" : "Buyer-side conversation",
-        counterpartyLabel: roleInConversation === "seller" ? "Buyer" : "Barn",
+        counterpartyLabel: roleInConversation === "seller" ? "Participant" : "Barn",
         counterpartyName:
           roleInConversation === "seller"
             ? conversation.buyer.name || conversation.buyer.email || "Unnamed buyer"

@@ -34,7 +34,7 @@ export default async function SellerRequestsPage() {
   const requests = await prisma.accessRequest.findMany({
     where: {
       horse: {
-        sellerProfileId: seller.id,
+        recordCustodianSellerProfileId: seller.id,
       },
     },
     include: {
@@ -82,7 +82,7 @@ export default async function SellerRequestsPage() {
   const grants = await prisma.accessGrant.findMany({
     where: {
       horse: {
-        sellerProfileId: seller.id,
+        recordCustodianSellerProfileId: seller.id,
       },
     },
     select: {
@@ -150,7 +150,7 @@ export default async function SellerRequestsPage() {
           <p className="mono text-sm font-medium uppercase tracking-[0.18em] text-[color:var(--foreground-soft)]">
             Barn Requests
           </p>
-          <h1 className="mt-2 text-4xl font-extrabold">HorseVault Access Requests</h1>
+          <h1 className="mt-2 text-4xl font-extrabold">Records Access Requests</h1>
           <p className="mt-3 max-w-2xl text-[color:var(--foreground-soft)]">
             Review buyer requests for private horse documents and manage approvals from a single workspace.
           </p>
@@ -165,15 +165,15 @@ export default async function SellerRequestsPage() {
             My Horses
           </Link>
           <Link
-            href="/mybarn/horsevault"
+            href="/mybarn/records"
             className="inline-flex items-center gap-2 rounded-lg px-5 py-2 text-md font-medium text-[color:var(--foreground-soft)]"
           >
             <FileText className="h-4 w-4" />
-            HorseVault
+            Records
           </Link>
           <button className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--background-elevated)] px-5 py-2 text-md font-medium text-[color:var(--foreground-strong)] shadow-[var(--shadow-card)]">
             <FileText className="h-4 w-4" />
-            HorseVault Requests
+            Records Requests
           </button>
           <Link
             href="/mybarn/equitag-orders"

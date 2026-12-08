@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import prisma from "@/lib/db/prisma";
 import { authOptions } from "@/lib/auth/options";
+import { canManageRecords } from "@/lib/auth/policies";
 
 interface RouteContext {
   params: Promise<{
@@ -48,6 +49,7 @@ export async function POST(req: Request, { params }: RouteContext) {
           select: {
             id: true,
             sellerProfileId: true,
+            recordCustodianSellerProfileId: true,
           },
         },
       },
@@ -57,7 +59,7 @@ export async function POST(req: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Grant not found." }, { status: 404 });
     }
 
-    if (grant.horse.sellerProfileId !== seller.id) {
+    if (!canManageRecords({ actorSellerProfileId: seller.id, listingSellerProfileId: grant.horse.sellerProfileId, recordCustodianSellerProfileId: grant.horse.recordCustodianSellerProfileId })) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
     }
 

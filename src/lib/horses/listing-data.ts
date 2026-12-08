@@ -117,6 +117,18 @@ export const horseListingSelect = {
       },
     },
   },
+  media: {
+    where: {
+      type: "VIDEO" as const,
+      status: "READY" as const,
+    },
+    orderBy: { sortOrder: "asc" as const },
+    take: 1,
+    select: {
+      processedPath: true,
+      posterPath: true,
+    },
+  },
   horseTypes: {
     select: {
       horseTypeOption: {
@@ -330,6 +342,10 @@ export function mapHorseToCard(horse: {
     context: HorseDivisionContext;
     divisionOption: { label: string };
   }>;
+  media?: Array<{
+    processedPath: string | null;
+    posterPath: string | null;
+  }>;
 }) {
   return {
     id: horse.id,
@@ -345,6 +361,8 @@ export function mapHorseToCard(horse: {
     image: horse.image ?? null,
     location: horse.location ?? null,
     isPlatformFeatured: Boolean(horse.isPlatformFeatured),
+    previewVideo: horse.media?.[0]?.processedPath ?? null,
+    previewPoster: horse.media?.[0]?.posterPath ?? null,
     sellerProfile: {
       displayName: horse.sellerProfile.displayName,
       slug: horse.sellerProfile.slug,

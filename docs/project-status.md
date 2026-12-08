@@ -1,8 +1,10 @@
 # HorseRoster Project Status
 
-Last updated: 2026-07-13
+Last updated: 2026-12-07
 
 ## Overall Summary
+- Stage 1 of the staged website update is complete in the local release candidate: horse details, photos, and videos now share one draft-safe create/edit workflow, with manual USEF Number support and no separate seller Gallery surface.
+- Stage 0 of the staged website update is complete: local PostgreSQL and MinIO-compatible storage, guarded database resets, unit/integration/browser test foundations, shared upload/API/auth helpers, and the single-host release-candidate workflow are now in the repository.
 - Project branding is in transition from the legacy brand to HorseRoster.
 - The public dashboard, marketplace, horse pages, barn pages, MyBarn, messaging, vault access, EquiTag QR flow, and admin dashboard all exist in app code.
 - The admin console now includes overview analytics, barns, horses, billing, users, and a dedicated access console for grants, request history, and vault activity.
@@ -16,6 +18,22 @@ Last updated: 2026-07-13
 - Client-approved scope changes supersede parts of the older legacy project PDF: EquiTag scans may resolve to a barn or a horse, billing is the activation-plus-extra-profiles model, and public-endpoint rate limiting is not currently planned.
 
 ## Completed (most recent first)
+- **Stage 1 — Horse Listing Fields and Unified Media completed.**
+  - Added nullable USEF Number and original-media size fields, an additive migration, a media-size backfill command, and a separately gated non-null/non-blank Description constraint migration.
+  - Replaced the split photo/gallery workflow with one mixed photo/video queue in create/edit, including two-at-a-time image uploads, process-wide serialized video work, progress, ordering, primary-photo selection, removal, partial-failure recovery, and retry.
+  - New listings now save as unpublished drafts before media upload, keep their horse ID in the browser URL, retain successful staged uploads, and publish only through an atomic ordered media-plan finalization transaction.
+  - Server media validation now uses file signatures, enforces 10 MB photos, 250 MB videos, 20 gallery photos plus one primary photo, and a lock-protected 2 GiB aggregate quota with conservative legacy-size accounting.
+  - Removed Horse Type from create/edit and public barn filtering without deleting historical selections or admin option data. Updated publication requirements so optional taxonomy and detail fields no longer block publishing.
+  - Added manual USEF Number entry and an accessible public copy control. Legacy Gallery URLs now redirect to the edit form’s media section and MyBarn no longer shows a Gallery action.
+  - Added unit coverage for publication/USEF/signature/quota/video-serialization rules and the mixed media manager, plus integration assertions for the Stage 1 columns and Description constraints.
+  - Local verification passed with 26 unit tests, 4 PostgreSQL/storage integration tests, lint, type checking, and the production build. The five Playwright projects passed; one WebKit login case was rerun successfully after an isolated credential-timing failure. A 249 MiB MP4 completed the MinIO/FFmpeg pipeline, and the test exposed and fixed a missing-poster fallback edge case.
+- **Stage 0 — Local Test and Release Foundations completed.**
+  - Added isolated Docker services for the `horseroster_test` PostgreSQL database and public/private S3-compatible buckets, with persistent test volumes and explicit teardown commands.
+  - Added a checked-in local-only test environment template and a destructive-reset guard that rejects non-test, remote, malformed, or incorrectly named database/storage targets.
+  - Added Vitest unit/integration projects, React Testing Library coverage, and Playwright smoke coverage for Chromium, Firefox, WebKit, Pixel 7, and iPhone 14 profiles using a pinned browser container.
+  - Added shared upload-limit constants, structured API errors, and pure listing/records/grant/conversation authorization policies for later feature stages without changing current endpoint response shapes.
+  - Added local testing and immutable release-candidate documentation. Production remains a single hosted machine, with an application rollback path and required post-deploy AWS storage smoke checks.
+  - Verified lint, type checking, 18 unit tests, 3 PostgreSQL/storage integration tests, the production build, and the browser smoke suite. Existing lint output remains limited to five pre-existing unused-code warnings in horse create/update routes.
 - **Stripe webhook signature handling was hardened.**
   - `/api/stripe/webhook` now verifies against the byte-for-byte request body buffer, trims the configured webhook secret, avoids logging the signature header, and returns a generic invalid-signature response while logging server-side details.
   - `docs/stripe-billing-setup.md` now calls out the separate local Stripe CLI and deployed Dashboard `whsec_...` secrets plus proxy/body-rewrite troubleshooting for webhook 400s.
@@ -83,7 +101,7 @@ Last updated: 2026-07-13
 - HorseRoster rebrand rollout across app shell, metadata, logos, and docs
 - Seller-to-barn product-language and route migration (`/seller` -> `/mybarn`, `/sellers` -> `/barn`)
 - Theme migration from fixed light surfaces to semantic theme tokens
-- Dedicated horse media upload/gallery flow and compression pipeline
+- Unified horse listing media workflow and compression pipeline maintenance
 - Documentation refresh so agent instructions and project spec match the current repo
 - Container deployment rollout for single-instance EC2 hosting with Docker Compose and Caddy
 
@@ -223,6 +241,27 @@ Last updated: 2026-07-13
 ## In Progress
 - Rebrand/theme cleanup across remaining buyer, barn, horse-detail, and request pages
 
+## Stages 3–7 Local Completion (2026-12-08)
+- Records support a ten-item upload queue with 100 MB per-file and 250 MB per-batch client limits, controlled concurrency, partial retry, signature validation, transactional audit creation, and failed-storage cleanup.
+- Custodians and active file-scoped grant recipients receive permission-checked inline previews. PDF uses PDF.js canvas rendering; images and MP4/WebM render inline; unsupported signed formats show a safe fallback and the no-DRM disclosure.
+- Conversation messages accept optional text and up to four private image/video attachments with progress, signature and quota enforcement, cleanup on failure, participant display names, attachment previews, and attachment-aware inbox summaries.
+- Records custody can transfer to an existing enabled barn with Preserve/Revoke share choice, serializable row locking, idempotency, audit history, recipient notification, post-commit email, and unchanged listing ownership.
+- Record-management authorization now follows `recordCustodianSellerProfileId` across upload, edit, delete, share, grant, request-decision, preview, and Records workspace flows.
+- Migration `20261208150000_records_attachments_custody` adds attachment/custody structures and backfills every horse's initial custodian from its listing barn.
+- Live USEF lookup remains deferred pending approved documentation, legal authorization, sandbox credentials, mappings, and rate limits. Manual USEF Number entry is unchanged.
+- Production deployment and release-image creation were not performed. Playwright and `npm run verify` were intentionally not run.
+
+## Stage 2 Implemented (2026-12-08)
+- Marketplace search now matches partial horse and barn names alongside existing filters, with guarded optional PostgreSQL trigram indexes.
+- Marketplace cards place Sale Types beside horse names and support poster-first, delayed desktop video previews plus explicit touch playback.
+- Buyer-facing Favorites language is now Saved Horses, with a direct marketplace link for signed-in users.
+- Barn settings support optional HTTPS Instagram, Facebook, TikTok, and YouTube links; public barn summaries show populated contact and social details while notification email remains private.
+- Horse contact language now distinguishes Message Barn from View Barn Profile.
+- Canonical Records routes are `/mybarn/records` and `/mybarn/horses/[id]/records`; legacy vault routes redirect and primary visible terminology is updated.
+- Header wordmarks use the documented 26px desktop height and transparent SVG canvases.
+- Stage 2 adds nullable social columns only; display-name and slug behavior is unchanged.
+- Per request, Playwright and the full `npm run verify` workflow were not run for this stage.
+
 ## Recently Completed (2026-03-22)
 - Fixed a browser crash when `NEXT_PUBLIC_PUBLIC_ASSET_BASE_URL` is missing in deployment: public asset URL resolution now returns `null` for unresolved object keys so UI image fallbacks render instead of throwing in the client bundle
 - Deployment docs now require `docker compose --env-file .env.production build/up` so `NEXT_PUBLIC_PUBLIC_ASSET_BASE_URL` reaches the Docker build stage and is embedded into the Next.js client bundle
@@ -250,7 +289,7 @@ Last updated: 2026-07-13
 - Stripe billing still depends on real local env secrets, saved admin price IDs, and webhook wiring before checkout flows can run end to end outside test setup
 - Admin auth depends on `session.user.role`; sessions may need re-login after role changes or auth callback changes
 - S3-backed media now depends on real AWS bucket/CDN env wiring and object access policies before uploads and rendering will work outside local code validation
-- Async horse video processing now depends on the external S3 event trigger and Lambda callback wiring described in `docs/aws-horse-video-processing.md`
+- Large video processing remains synchronous in the single EC2 app container and should be monitored for memory/CPU pressure during production smoke tests.
 - Vault share links are still intentionally deferred; access remains authenticated and grant-scoped for logged-in buyers only
 - Seller phone and primary notification email fields are still missing from the barn profile model/UI, while website should remain optional
 - Seller mute/block controls, email notifications, email verification, password reset, and seller soft-delete horse flow are still missing

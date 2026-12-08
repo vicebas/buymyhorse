@@ -16,9 +16,9 @@ import {
   getHorseBreedLabel,
   getHorsePricingVisibilityLabel,
   getHorsePrimaryDisciplineLabel,
-  getHorseTypeLabels,
 } from "@/lib/horses/listing-data";
 import { resolvePublicAssetUrl } from "@/lib/storage/public-assets";
+import { ExternalLink, MapPin, Phone } from "lucide-react";
 
 export default async function PublicSellerPage({
   params,
@@ -27,7 +27,6 @@ export default async function PublicSellerPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
     discipline?: string;
-    horseType?: string | string[];
     ageMin?: string;
     ageMax?: string;
     heightMin?: string;
@@ -58,11 +57,6 @@ export default async function PublicSellerPage({
           breedOption: true,
           primaryDiscipline: true,
           pricingVisibilityOption: true,
-          horseTypes: {
-            include: {
-              horseTypeOption: true,
-            },
-          },
           divisionTags: {
             include: {
               divisionOption: true,
@@ -83,7 +77,6 @@ export default async function PublicSellerPage({
   }
 
   const discipline = filters.discipline?.trim() || "";
-  const selectedHorseTypes = parseMultiStringParam(filters.horseType);
   const ageMin = parseOptionalNumber(filters.ageMin);
   const ageMax = parseOptionalNumber(filters.ageMax);
   const heightMin = parseOptionalNumber(filters.heightMin);
@@ -100,13 +93,6 @@ export default async function PublicSellerPage({
 
       if (location && !horse.location?.toLowerCase().includes(location)) {
         return false;
-      }
-
-      if (selectedHorseTypes.length > 0) {
-        const horseTypeLabels = new Set(getHorseTypeLabels(horse));
-        if (!selectedHorseTypes.some((value) => horseTypeLabels.has(value))) {
-          return false;
-        }
       }
 
       if (ageMin !== null && (horse.age === null || horse.age === undefined || horse.age < ageMin)) {
@@ -162,18 +148,13 @@ export default async function PublicSellerPage({
       : false;
   const hasPublishedHorses = seller.horses.length > 0;
   const hasActiveFilters = Boolean(
-    discipline || selectedHorseTypes.length > 0 || ageMin !== null || ageMax !== null || heightMin !== null || heightMax !== null || location
+    discipline || ageMin !== null || ageMax !== null || heightMin !== null || heightMax !== null || location
   );
   const disciplineOptions = Array.from(
     new Set(
       seller.horses
         .map((horse) => getHorsePrimaryDisciplineLabel(horse)?.trim())
         .filter((value): value is string => Boolean(value))
-    )
-  ).sort((a, b) => a.localeCompare(b));
-  const horseTypeOptions = Array.from(
-    new Set(
-      seller.horses.flatMap((horse) => getHorseTypeLabels(horse).map((label) => label.trim())).filter(Boolean)
     )
   ).sort((a, b) => a.localeCompare(b));
 
@@ -219,18 +200,24 @@ export default async function PublicSellerPage({
                   <p className="mt-3 text-lg text-[color:var(--foreground-soft)]">{seller.headline}</p>
                 ) : null}
 
-                <div className="mt-5 flex flex-wrap gap-4 text-sm text-[color:var(--foreground-soft)]">
-                  {seller.location ? <span>{seller.location}</span> : null}
+                <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-[color:var(--foreground-soft)]">
+                  {seller.location ? <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{seller.location}</span> : null}
+                  {seller.phone ? <a className="inline-flex items-center gap-1.5 hover:underline" href={`tel:${seller.phone}`}><Phone className="h-4 w-4" />{seller.phone}</a> : null}
                   {seller.website ? (
                     <a
                       href={seller.website}
                       target="_blank"
                       rel="noreferrer"
-                      className="underline underline-offset-4"
+                      className="inline-flex items-center gap-1.5 underline underline-offset-4"
                     >
-                      Visit website
+                      Visit website <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   ) : null}
+                  {(["instagram", "facebook", "tiktok", "youtube"] as const).map((network) => seller[network] ? (
+                    <a key={network} href={seller[network]!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 capitalize hover:underline">
+                      {network} <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  ) : null)}
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -328,7 +315,6 @@ export default async function PublicSellerPage({
             <PublicBarnFilters
               defaultValues={{
                 discipline,
-                horseTypes: selectedHorseTypes,
                 ageMin: filters.ageMin?.trim() || "",
                 ageMax: filters.ageMax?.trim() || "",
                 heightMin: filters.heightMin?.trim() || "",
@@ -337,7 +323,6 @@ export default async function PublicSellerPage({
                 sort,
               }}
               disciplineOptions={disciplineOptions}
-              horseTypeOptions={horseTypeOptions}
             />
           ) : null}
 
@@ -399,17 +384,6 @@ function parseOptionalNumber(value?: string) {
 
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function parseMultiStringParam(value?: string | string[]) {
-  const list = Array.isArray(value) ? value : value ? [value] : [];
-
-  return [...new Set(
-    list
-      .flatMap((entry) => entry.split(","))
-      .map((entry) => entry.trim())
-      .filter(Boolean)
-  )];
 }
 
 function parseHorseHeight(value?: string | null) {

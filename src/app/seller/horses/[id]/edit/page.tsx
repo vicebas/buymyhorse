@@ -50,6 +50,8 @@ export default async function EditHorsePage({
       location: true,
       isPublished: true,
       image: true,
+      primaryImageFileSizeBytes: true,
+      usefNumber: true,
       keyDetails: true,
       breedOptionId: true,
       sexOptionId: true,
@@ -78,17 +80,17 @@ export default async function EditHorsePage({
       secondaryDisciplines: true,
       divisionTags: true,
       saleTypes: true,
-      horseTypes: true,
       media: {
-        where: {
-          type: "IMAGE",
-          status: "READY",
-        },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
         select: {
           id: true,
+          type: true,
+          status: true,
+          originalPath: true,
           processedPath: true,
+          posterPath: true,
           fileName: true,
+          fileSizeBytes: true,
         },
       },
     },
@@ -136,6 +138,8 @@ export default async function EditHorsePage({
               location: horse.location ?? "",
               isPublished: horse.isPublished,
               image: horse.image ?? null,
+              primaryImageFileSizeBytes: horse.primaryImageFileSizeBytes,
+              usefNumber: horse.usefNumber ?? "",
               keyDetails: horse.keyDetails ?? "",
               breedOptionId: horse.breedOptionId ?? "",
               sexOptionId: horse.sexOptionId ?? "",
@@ -154,7 +158,6 @@ export default async function EditHorsePage({
               experiencedThroughIds: horse.divisionTags
                 .filter((item) => item.context === HorseDivisionContext.EXPERIENCED_THROUGH)
                 .map((item) => item.divisionOptionId),
-              horseTypeIds: horse.horseTypes.map((item) => item.horseTypeOptionId),
               feiPassport: horse.feiPassport,
               equiVaultAvailable: horse.equiVaultAvailable,
               sire: horse.sire ?? "",
@@ -162,7 +165,7 @@ export default async function EditHorsePage({
               damSire: horse.damSire ?? "",
               showHighlights: horse.showHighlights ?? "",
             }}
-            existingGalleryImages={horse.media}
+            existingMedia={horse.media}
           />
         )}
       </section>

@@ -1,18 +1,7 @@
 import prisma from "@/lib/db/prisma";
+import { getGrantAccessStatus } from "@/lib/auth/policies";
 
 export type BuyerHorseAccessStatus = "NONE" | "ACTIVE" | "EXPIRED" | "REVOKED";
-
-function getGrantStatus(grant: { revokedAt: Date | null; expiresAt: Date | null }): BuyerHorseAccessStatus {
-  if (grant.revokedAt) {
-    return "REVOKED";
-  }
-
-  if (grant.expiresAt && grant.expiresAt <= new Date()) {
-    return "EXPIRED";
-  }
-
-  return "ACTIVE";
-}
 
 async function loadAccessibleDocuments(horseId: string, fileScope: string[]) {
   if (fileScope.length === 0) {
@@ -65,7 +54,7 @@ export async function getBuyerHorseAccess(buyerId: string, horseId: string) {
     };
   }
 
-  const status = getGrantStatus(grant);
+  const status = getGrantAccessStatus(grant);
 
   if (status === "REVOKED") {
     return {
@@ -126,7 +115,7 @@ export async function getBuyerGrantAccess(grantId: string, buyerId: string) {
     return null;
   }
 
-  const status = getGrantStatus(grant);
+  const status = getGrantAccessStatus(grant);
 
   if (status === "REVOKED") {
     return {

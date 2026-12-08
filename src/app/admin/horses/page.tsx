@@ -163,7 +163,7 @@ export default async function AdminHorsesPage({
                   <p>Featured score: {getFeaturedHorseScore(horse).toFixed(2)}</p>
                   <p>Recent engagement: {getRecentEngagementScore(horse)}</p>
                   <p>Profile views: {horse.featureMetrics?.profileViews ?? 0}</p>
-                  <p>Favorites: {horse._count.savedByUsers}</p>
+                  <p>Saved Horses: {horse._count.savedByUsers}</p>
                   <p>Click-throughs: {horse.featureMetrics?.clickThroughs ?? 0}</p>
                   <p>Last activity: {formatDateTimeMDY(horse.savedByUsers[0]?.createdAt ?? horse.featureMetrics?.lastClickThroughAt ?? horse.featureMetrics?.lastProfileViewAt ?? horse.updatedAt)}</p>
                 </div>

@@ -44,7 +44,7 @@ export default async function SavedHorsesPage() {
           <p className="mono text-sm font-medium uppercase tracking-[0.18em] text-[color:var(--foreground-soft)]">
             My Account
           </p>
-          <h1 className="mt-2 text-5xl font-extrabold">Favorites</h1>
+          <h1 className="mt-2 text-5xl font-extrabold">Saved Horses</h1>
           <p className="mt-3 max-w-2xl text-[color:var(--foreground-soft)]">
             Horses you&apos;ve favorited from the marketplace.
           </p>
