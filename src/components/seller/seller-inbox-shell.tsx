@@ -317,7 +317,7 @@ export default function SellerInboxShell({
                 {activeConversation.horseName}
               </Link>
               <p className="mt-3 text-[color:var(--foreground-soft)]">
-                {activeConversation.counterpartLabel}: {activeConversation.counterpartName}
+                {activeConversation.counterpartName}
               </p>
               <p className="mt-2 text-sm text-[color:var(--foreground-soft)]">
                 {activeConversation.helperText}
@@ -331,6 +331,7 @@ export default function SellerInboxShell({
                   currentUserId={currentUserId}
                   initialMessages={activeConversation.messages}
                   onMessageSent={handleMessageSent}
+                  participantName={activeConversation.counterpartName}
                 />
               </FloatingMessageProvider>
             </div>

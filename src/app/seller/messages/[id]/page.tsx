@@ -108,7 +108,7 @@ export default async function SellerConversationPage({
           </Link>
           <p className="mt-3 text-[color:var(--foreground-soft)]">
             {isSellerConversation
-              ? `Buyer: ${conversation.buyer.name || conversation.buyer.email}`
+              ? conversation.buyer.name || conversation.buyer.email
               : `Barn: ${conversation.sellerProfile.displayName}`}
           </p>
           <p className="mt-2 text-sm text-[color:var(--foreground-soft)]">
@@ -123,6 +123,7 @@ export default async function SellerConversationPage({
           currentUserId={session.user.id}
           initialMessages={conversation.messages}
           buyerId={conversation.buyer.id}
+          participantName={conversation.buyer.name || conversation.buyer.email}
         />
       </section>
     </main>

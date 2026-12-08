@@ -81,6 +81,7 @@ export default async function BuyerConversationPage({
           conversationId={conversation.id}
           currentUserId={session.user.id}
           initialMessages={conversation.messages}
+          participantName={conversation.sellerProfile.displayName}
         />
       </section>
     </main>

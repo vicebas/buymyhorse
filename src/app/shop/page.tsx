@@ -11,6 +11,7 @@ import prisma from "@/lib/db/prisma";
 import { getUserAppHeaderVariant } from "@/lib/auth/get-user-app-header-variant";
 import { formatMoneyUsd } from "@/lib/formatting";
 import { getBillingSettings } from "@/lib/billing/settings";
+import { getShopifyStoreUrl } from "@/lib/shop/shopify";
 
 const products: Array<{
   id: string;
@@ -52,6 +53,12 @@ const products: Array<{
 ];
 
 export default async function ShopPage() {
+  const shopifyStoreUrl = getShopifyStoreUrl();
+
+  if (shopifyStoreUrl) {
+    redirect(shopifyStoreUrl);
+  }
+
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {

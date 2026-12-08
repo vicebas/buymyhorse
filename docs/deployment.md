@@ -286,6 +286,9 @@ DATABASE_URL=postgresql://user:password@db-host:5432/appdb?sslmode=require
 NEXTAUTH_URL=https://your-domain.com
 NEXTAUTH_SECRET=<run: openssl rand -base64 32>
 
+# Optional Shopify storefront. Leave blank to keep the internal HorseRoster shop.
+SHOPIFY_STORE_URL=
+
 # Stripe
 STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
@@ -324,6 +327,8 @@ Lock down the file:
 ```bash
 chmod 600 .env.production
 ```
+
+To activate Shopify later, set `SHOPIFY_STORE_URL` to the final HTTPS storefront URL and restart the application. The `/shop` and `/shop/equitags` routes, including existing Shop and EquiTag links, will then redirect to Shopify. An empty or invalid value keeps the internal shop available.
 
 ---
 

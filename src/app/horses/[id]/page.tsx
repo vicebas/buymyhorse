@@ -1,7 +1,6 @@
 import prisma from "@/lib/db/prisma";
 import { getServerSession } from "next-auth";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import ResolvedAppHeader from "@/components/layout/resolved-app-header";
 import HorseMediaGallery from "@/components/horses/horse-media-gallery";
 import HorsePrimaryActions from "@/components/horses/horse-primary-actions";
@@ -207,12 +206,12 @@ export default async function HorsePage({
                   {horse.sellerProfile.displayName}
                 </p>
                 {horse.sellerProfile.slug ? (
-                  <Link
+                  <a
                     href={`/barn/${horse.sellerProfile.slug}`}
-                    className="btn btn-primary mt-2 text-sm font-semibold text-[color:var(--foreground-strong)] underline"
+                    className="relative z-10 mt-2 inline-flex min-h-11 touch-manipulation items-center text-sm font-semibold text-[color:var(--foreground-strong)] underline underline-offset-4"
                   >
                     View Barn
-                  </Link>
+                  </a>
                 ) : null}
               </div>
             </div>
@@ -312,12 +311,12 @@ export default async function HorsePage({
                 {horse.sellerProfile.displayName}
               </p>
               {horse.sellerProfile.slug ? (
-                <Link
+                <a
                   href={`/barn/${horse.sellerProfile.slug}`}
-                  className=" mt-1 text-sm font-medium text-[color:var(--foreground-strong)] underline"
+                  className="relative z-10 mt-1 inline-flex min-h-11 touch-manipulation items-center text-sm font-medium text-[color:var(--foreground-strong)] underline underline-offset-4"
                 >
                   View Barn Profile
-                </Link>
+                </a>
               ) : null}
             </div>
 
