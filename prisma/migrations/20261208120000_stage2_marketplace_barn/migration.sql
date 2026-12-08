@@ -8,7 +8,7 @@ DO $$
 BEGIN
   CREATE EXTENSION IF NOT EXISTS pg_trgm;
 EXCEPTION
-  WHEN insufficient_privilege OR undefined_file THEN
+  WHEN insufficient_privilege OR undefined_file OR feature_not_supported THEN
     RAISE NOTICE 'pg_trgm is unavailable; marketplace search will use PostgreSQL ILIKE without trigram indexes';
 END $$;
 
