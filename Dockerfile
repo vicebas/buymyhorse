@@ -21,7 +21,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG NEXT_PUBLIC_PUBLIC_ASSET_BASE_URL
 ENV NEXT_PUBLIC_PUBLIC_ASSET_BASE_URL=$NEXT_PUBLIC_PUBLIC_ASSET_BASE_URL
-RUN npm run build
+RUN npx prisma generate && npm run build
 
 FROM base AS runner
 RUN apt-get update \
