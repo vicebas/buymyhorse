@@ -6,12 +6,12 @@ import { hasActiveGrant } from "@/lib/auth/policies";
 import prisma from "@/lib/db/prisma";
 import { createPrivatePreviewUrl } from "@/lib/storage/private-assets";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ grantId: string; documentId: string }> }) {
-  const { grantId, documentId } = await params;
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string; documentId: string }> }) {
+  const { id, documentId } = await params;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ code: "UNAUTHORIZED", error: "Unauthorized." }, { status: 401 });
   const grant = await prisma.accessGrant.findFirst({
-    where: { id: grantId, buyerId: session.user.id },
+    where: { id, buyerId: session.user.id },
     include: { grantedFiles: { where: { horseDocumentId: documentId }, include: { horseDocument: true } } },
   });
   const record = grant?.grantedFiles[0]?.horseDocument;
