@@ -30,9 +30,12 @@ export default function RecordPreviewButton({ endpoint }: { endpoint: string }) 
     if (data.previewKind === "PDF" && data.url) {
       requestAnimationFrame(() => { void (async () => {
         try {
-          const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-          const pdf = await pdfjs.getDocument({ url: data.url }).promise;
+          const pdfResponse = await fetch(data.url, { cache: "no-store" });
+          if (!pdfResponse.ok) throw new Error("PDF request failed.");
+          const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
+          const pdfjs = await import("pdfjs-dist");
+          pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+          const pdf = await pdfjs.getDocument({ data: pdfBytes }).promise;
           const page = await pdf.getPage(1);
           const viewport = page.getViewport({ scale: 1.4 });
           const canvas = canvasRef.current;
