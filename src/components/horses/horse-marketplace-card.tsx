@@ -53,18 +53,6 @@ export default function HorseMarketplaceCard({
   const videoUrl = resolvePublicAssetUrl(horse.previewVideo)
   const posterUrl = resolvePublicAssetUrl(horse.previewPoster) || resolvePublicAssetUrl(horse.image) || "/img/default-horse.png"
 
-  useEffect(() => {
-    const stopOtherPreview = (event: Event) => {
-      const detail = (event as CustomEvent<string>).detail
-      if (detail !== horse.id) stopPreview()
-    }
-    window.addEventListener("horseroster:card-preview", stopOtherPreview)
-    return () => {
-      window.removeEventListener("horseroster:card-preview", stopOtherPreview)
-      if (previewTimer.current) clearTimeout(previewTimer.current)
-    }
-  }, [horse.id])
-
   function canAutoPreview() {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
     return !connection?.saveData && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && window.matchMedia("(hover: hover) and (pointer: fine)").matches
@@ -90,6 +78,18 @@ export default function HorseMarketplaceCard({
     setPreviewing(false)
     setTouchPlayback(false)
   }
+
+  useEffect(() => {
+    const stopOtherPreview = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail
+      if (detail !== horse.id) stopPreview()
+    }
+    window.addEventListener("horseroster:card-preview", stopOtherPreview)
+    return () => {
+      window.removeEventListener("horseroster:card-preview", stopOtherPreview)
+      if (previewTimer.current) clearTimeout(previewTimer.current)
+    }
+  }, [horse.id])
 
   function toggleTouchPreview() {
     const video = videoRef.current
@@ -252,9 +252,16 @@ export default function HorseMarketplaceCard({
             </div>
           </div>
 
-          <span className="rounded-[4px] bg-[color:var(--accent)] px-3 py-1.5 text-[10px] font-bold tracking-[-0.01em] text-[color:var(--accent-foreground)]">
+          <Link
+            href={horseHref}
+            onClick={(event) => {
+              event.stopPropagation()
+              trackClickthrough()
+            }}
+            className="rounded-[4px] bg-[color:var(--accent)] px-3 py-1.5 text-[10px] font-bold tracking-[-0.01em] text-[color:var(--accent-foreground)]"
+          >
             View profile
-          </span>
+          </Link>
         </div>
       </div>
     </>
@@ -333,9 +340,16 @@ export default function HorseMarketplaceCard({
             </div>
           </div>
 
-          <span className="rounded-[4px] bg-[color:var(--accent)] px-3.5 py-1.5 text-[11px] font-semibold tracking-[-0.01em] text-[color:var(--accent-foreground)]">
+          <Link
+            href={horseHref}
+            onClick={(event) => {
+              event.stopPropagation()
+              trackClickthrough()
+            }}
+            className="rounded-[4px] bg-[color:var(--accent)] px-3.5 py-1.5 text-[11px] font-semibold tracking-[-0.01em] text-[color:var(--accent-foreground)]"
+          >
             View profile
-          </span>
+          </Link>
         </div>
       </div>
     </>

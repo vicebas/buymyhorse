@@ -88,13 +88,13 @@ export default function HorsePrimaryActions({
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 mx-auto flex w-full max-w-6xl justify-end px-4 sm:bottom-6 sm:px-6 lg:hidden">
-      <div ref={menuRef} className="pointer-events-auto flex flex-col items-end gap-3">
+      <div ref={menuRef} className="pointer-events-none flex flex-col items-end gap-3">
         <div
           id="horse-page-action-menu"
           aria-hidden={!open}
           className={`w-[min(calc(100vw-2rem),22rem)] rounded-[1.75rem] border border-[color:var(--border)] bg-[color:var(--card)] p-3 shadow-[var(--shadow-hover)] backdrop-blur transition-all duration-200 sm:w-80 ${
             open
-              ? "translate-y-0 opacity-100"
+              ? "pointer-events-auto translate-y-0 opacity-100"
               : "pointer-events-none translate-y-2 opacity-0"
           }`}
         >
@@ -136,7 +136,7 @@ export default function HorsePrimaryActions({
           aria-expanded={open}
           aria-controls="horse-page-action-menu"
           aria-label={open ? "Close horse actions" : "Open horse actions"}
-          className="btn-brand-green size-14 rounded-full border-0 shadow-[var(--shadow-hover)]"
+          className="btn-brand-green pointer-events-auto size-14 rounded-full border-0 shadow-[var(--shadow-hover)]"
         >
           {open ? <X className="size-5" /> : <Plus className="size-5" />}
         </Button>
