@@ -34,7 +34,7 @@ export default function RecordPreviewButton({ endpoint }: { endpoint: string }) 
           if (!pdfResponse.ok) throw new Error("PDF request failed.");
           const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
           const pdfjs = await import("pdfjs-dist");
-          pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+          pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
           const pdf = await pdfjs.getDocument({ data: pdfBytes }).promise;
           const page = await pdf.getPage(1);
           const viewport = page.getViewport({ scale: 1.4 });
