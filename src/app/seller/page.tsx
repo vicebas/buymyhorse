@@ -277,7 +277,7 @@ export default async function SellerPage() {
                                         <Button variant="outline">Edit Profile</Button>
                                     </Link>
 
-                                    <Link href={`/sellers/${seller.slug}`}>
+                                    <Link href={`/barn/${seller.slug}`}>
                                         <Button variant="outline">View Barn Profile</Button>
                                     </Link>
                                 </div>

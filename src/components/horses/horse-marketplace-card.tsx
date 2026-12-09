@@ -252,7 +252,7 @@ export default function HorseMarketplaceCard({
             </div>
           </div>
 
-          <Link
+          <a
             href={horseHref}
             onClick={(event) => {
               event.stopPropagation()
@@ -261,7 +261,7 @@ export default function HorseMarketplaceCard({
             className="rounded-[4px] bg-[color:var(--accent)] px-3 py-1.5 text-[10px] font-bold tracking-[-0.01em] text-[color:var(--accent-foreground)]"
           >
             View profile
-          </Link>
+          </a>
         </div>
       </div>
     </>
@@ -340,7 +340,7 @@ export default function HorseMarketplaceCard({
             </div>
           </div>
 
-          <Link
+          <a
             href={horseHref}
             onClick={(event) => {
               event.stopPropagation()
@@ -349,7 +349,7 @@ export default function HorseMarketplaceCard({
             className="rounded-[4px] bg-[color:var(--accent)] px-3.5 py-1.5 text-[11px] font-semibold tracking-[-0.01em] text-[color:var(--accent-foreground)]"
           >
             View profile
-          </Link>
+          </a>
         </div>
       </div>
     </>
