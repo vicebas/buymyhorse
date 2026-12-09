@@ -56,6 +56,7 @@ export default function RecordPreviewButton({ endpoint }: { endpoint: string }) 
             {preview.previewKind === "VIDEO" && preview.url ? <video src={preview.url} controls controlsList="nodownload" playsInline className="mx-auto max-h-[70vh] max-w-full" /> : null}
             {preview.previewKind === "PDF" ? <canvas ref={canvasRef} className="mx-auto max-w-full" /> : null}
             {preview.previewKind === "UNSUPPORTED" ? <div className="rounded-xl border border-dashed p-8 text-center"><p className="font-semibold">Preview unavailable</p><p className="mt-2 text-sm text-[color:var(--foreground-soft)]">{preview.mimeType || "Unknown type"} · {preview.fileSizeBytes ?? 0} bytes</p></div> : null}
+            {error ? <p role="alert" className="my-4 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">{error}</p> : null}
             <p className="mt-4 text-xs text-[color:var(--foreground-soft)]">Download controls are hidden, but browser preview is not DRM and cannot prevent screenshots, browser tools, or technically capable users from saving accessible content.</p>
           </div>
         </div>

@@ -278,6 +278,18 @@ export async function deletePrivateAsset(key?: string | null) {
   );
 }
 
+export async function readPrivateAsset(key: string) {
+  const client = getS3Client();
+  const response = await client.send(
+    new GetObjectCommand({
+      Bucket: getPrivateBucketName(),
+      Key: key,
+    })
+  );
+
+  return bodyToBuffer(response.Body);
+}
+
 export async function createPrivateDownloadUrl({
   key,
   fileName,
